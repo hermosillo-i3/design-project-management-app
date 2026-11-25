@@ -8753,6 +8753,7 @@ function openEspModal(cotId,espNombre){
     +'<div><div style="font-size:10px;color:#67727a;margin-bottom:4px">Comentario (visible en tabla)</div>'
     +'<textarea id="esp-comentario" rows="2" style="width:100%;font-family:Arial;font-size:11px;padding:6px 8px;border:.5px solid #bfd1e5;border-radius:6px;resize:vertical">'+(esp.comentario||'')+'</textarea></div>'
     +'</div>'
+    +'<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:#3B6D11;background:#f0f8ec;border:.5px solid #cfe3c4;border-radius:7px;padding:8px 11px;cursor:pointer"><input type="checkbox" id="esp-regalado" '+(((parseFloat(esp.reembolsoPct)||0)>=100)?'checked':'')+' style="width:15px;height:15px;cursor:pointer;flex-shrink:0"> <span>🎁 <strong>El asesor regala / reembolsa el diseño</strong> — pone el reembolso al <strong>100%</strong>, así el <strong>"Neto si adjudicamos" = $0</strong> para esta especialidad. No borra el costo cotizado.</span></label>'
     +'<div class="btn-row" style="margin-top:12px">'
     +'<button class="btn" onclick="closeModal()">Cancelar</button>'
     +'<button class="btn btn-primary" onclick="saveEspAsesores(\''+cotId+'\',\''+espNombre+'\')">Guardar</button>'
@@ -8793,6 +8794,8 @@ function saveEspAsesores(cotId,espNombre){
       elegido:row.querySelector('[data-field="elegido"]').checked});
   });
   esp.asesores=asesores;esp.notas=document.getElementById('esp-notas').value;esp.comentario=document.getElementById('esp-comentario').value;
+  var _reg=document.getElementById('esp-regalado');
+  if(_reg){ if(_reg.checked){esp.reembolsoPct=100;} else if((parseFloat(esp.reembolsoPct)||0)>=100){esp.reembolsoPct='';} }
   saveCots(cots);closeModal();renderCotizaciones();
 }
 
