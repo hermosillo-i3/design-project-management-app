@@ -5932,6 +5932,23 @@ function renderCotHistorico(el,cots,allProjs,catCot){
 
   if(activeFiltersLabel) html+='<div style="margin-bottom:8px">'+activeFiltersLabel+' · <span style="color:#a8a8a8">'+rows.length+' registros</span></div>';
 
+  // Fila de PROMEDIO (solo con registros que tienen cada valor)
+  var _avg=function(arr){return arr.length?arr.reduce(function(s,x){return s+x;},0)/arr.length:null;};
+  var aMxn=_avg(rows.filter(function(r){return r.mxn;}).map(function(r){return r.mxn;}));
+  var aM2=_avg(rows.filter(function(r){return r.m2v;}).map(function(r){return r.m2v;}));
+  var aUsd=_avg(rows.filter(function(r){return r.usd&&r.m2;}).map(function(r){return r.usd/r.m2;}));
+  var aInd=_avg(rows.map(function(r){return parseFloat(r.ind)||0;}));
+  var aConInd=_avg(rows.filter(function(r){return r.conInd;}).map(function(r){return r.conInd;}));
+  var _tc=function(v,money){return v==null?'-':(money?'$'+Math.round(v).toLocaleString('es-MX'):'$'+v.toFixed(2));};
+  var promedioRow=rows.length?('<tr style="background:#eef3f7;border-top:2px solid #bfd1e5;font-weight:700;color:#254467">'
+    +'<td colspan="4" style="padding:7px 8px">PROMEDIO <span style="font-weight:400;color:#6990ab;font-size:10px">('+rows.length+' proy.)</span></td>'
+    +'<td style="padding:7px 8px;text-align:right">'+_tc(aMxn,true)+'</td>'
+    +'<td style="padding:7px 8px;text-align:right;color:#185FA5">'+_tc(aM2)+'</td>'
+    +'<td style="padding:7px 8px;text-align:right">'+_tc(aUsd)+'</td>'
+    +'<td style="padding:7px 8px;text-align:right">'+(aInd==null?'-':aInd.toFixed(0)+'%')+'</td>'
+    +'<td style="padding:7px 8px;text-align:right">'+_tc(aConInd,true)+'</td>'
+    +'<td></td><td></td></tr>'):'';
+
   html+='<div style="border:.5px solid #bfd1e5;border-radius:10px;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:11px">'
     +'<thead><tr style="background:#f8fafc">'
     +['Proyecto','Cliente','Especialidad','Asesor elegido','MXN total','MXN/m²','USD/m²','Indir.%','MXN+indir.','Cobrado MXN','Fecha'].map(function(h){
@@ -5954,6 +5971,7 @@ function renderCotHistorico(el,cots,allProjs,catCot){
         +'<td style="padding:5px 8px;text-align:right;color:#a8a8a8">'+fmtDY(r.fecha)+'</td>'
         +'</tr>';
     }).join('')
+    +promedioRow
     +'</tbody></table></div>';
   el.innerHTML+=html;
 }
