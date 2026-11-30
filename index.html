@@ -5939,9 +5939,11 @@ function renderCotHistorico(el,cots,allProjs,catCot){
   var aUsd=_avg(rows.filter(function(r){return r.usd&&r.m2;}).map(function(r){return r.usd/r.m2;}));
   var aInd=_avg(rows.map(function(r){return parseFloat(r.ind)||0;}));
   var aConInd=_avg(rows.filter(function(r){return r.conInd;}).map(function(r){return r.conInd;}));
+  var aArea=_avg(rows.filter(function(r){return r.m2;}).map(function(r){return parseFloat(r.m2)||0;}));
   var _tc=function(v,money){return v==null?'-':(money?'$'+Math.round(v).toLocaleString('es-MX'):'$'+v.toFixed(2));};
   var promedioRow=rows.length?('<tr style="background:#eef3f7;border-top:2px solid #bfd1e5;font-weight:700;color:#254467">'
     +'<td colspan="4" style="padding:7px 8px">PROMEDIO <span style="font-weight:400;color:#6990ab;font-size:10px">('+rows.length+' proy.)</span></td>'
+    +'<td style="padding:7px 8px;text-align:right;color:#67727a">'+(aArea==null?'-':Math.round(aArea).toLocaleString('es-MX')+' m²')+'</td>'
     +'<td style="padding:7px 8px;text-align:right">'+_tc(aMxn,true)+'</td>'
     +'<td style="padding:7px 8px;text-align:right;color:#185FA5">'+_tc(aM2)+'</td>'
     +'<td style="padding:7px 8px;text-align:right">'+_tc(aUsd)+'</td>'
@@ -5951,8 +5953,8 @@ function renderCotHistorico(el,cots,allProjs,catCot){
 
   html+='<div style="border:.5px solid #bfd1e5;border-radius:10px;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:11px">'
     +'<thead><tr style="background:#f8fafc">'
-    +['Proyecto','Cliente','Especialidad','Asesor elegido','MXN total','MXN/m²','USD/m²','Indir.%','MXN+indir.','Cobrado MXN','Fecha'].map(function(h){
-      var right=['MXN total','MXN/m²','USD/m²','Indir.%','MXN+indir.','Cobrado MXN','Fecha'].indexOf(h)>-1;
+    +['Proyecto','Cliente','Especialidad','Asesor elegido','m²','MXN total','MXN/m²','USD/m²','Indir.%','MXN+indir.','Cobrado MXN','Fecha'].map(function(h){
+      var right=['m²','MXN total','MXN/m²','USD/m²','Indir.%','MXN+indir.','Cobrado MXN','Fecha'].indexOf(h)>-1;
       return '<th style="text-align:'+(right?'right':'left')+';padding:5px 8px;font-size:9px;font-weight:700;color:#67727a;border-bottom:.5px solid #bfd1e5">'+h+'</th>';
     }).join('')
     +'</tr></thead><tbody>'
@@ -5962,6 +5964,7 @@ function renderCotHistorico(el,cots,allProjs,catCot){
         +'<td style="padding:5px 8px;color:#67727a;font-size:10px">'+(r.cliente||'—')+'</td>'
         +'<td style="padding:5px 8px;color:#67727a">'+r.esp+'</td>'
         +'<td style="padding:5px 8px">'+r.empresa+(r.contacto?'<br><span style="font-size:9px;color:#a8a8a8">'+r.contacto+'</span>':'')+'</td>'
+        +'<td style="padding:5px 8px;text-align:right;color:#67727a">'+(r.m2?Number(r.m2).toLocaleString('es-MX')+' m²':'-')+'</td>'
         +'<td style="padding:5px 8px;text-align:right">'+(r.mxn?'$'+r.mxn.toLocaleString('es-MX',{maximumFractionDigits:0}):'-')+'</td>'
         +'<td style="padding:5px 8px;text-align:right;font-weight:700;color:#254467">'+(r.m2v?'$'+r.m2v.toFixed(2):'-')+'</td>'
         +'<td style="padding:5px 8px;text-align:right;color:#67727a">'+(r.usd&&r.m2?'$'+(r.usd/r.m2).toFixed(2):'-')+'</td>'
