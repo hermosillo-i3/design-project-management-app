@@ -4547,7 +4547,8 @@ function openDesempeno(id,showBaja){
     +'</div></details>';
   html+='<div class="btn-row" style="position:sticky;bottom:0;background:#fff;padding-top:10px;border-top:1px solid #eef2f6">'
     +(showBaja?'<button class="btn btn-sm" onclick="confirmBajaPersona('+id+')" style="margin-right:auto;background:#fff4e5;color:#854f0b;border-color:#f0c98a;font-weight:700">Dar de baja definitiva</button>':'')
-    +'<button class="btn btn-sm" onclick="imprimirResumenBaja('+id+')" style="'+(showBaja?'':'margin-right:auto;')+'border:.5px solid #6990ab;color:#6990ab">🖨 Imprimir</button>'
+    +'<button class="btn btn-sm" onclick="openSeguimientoAdd('+id+')" style="'+(showBaja?'':'margin-right:auto;')+'background:#eef3ff;color:#254a8b;border-color:#b9c9ee;font-weight:700">📝 + Nota de 1:1 / seguimiento</button>'
+    +'<button class="btn btn-sm" onclick="imprimirResumenBaja('+id+')" style="border:.5px solid #6990ab;color:#6990ab">🖨 Imprimir</button>'
     +'<button class="btn" onclick="fichaReopen('+id+')">Cerrar</button>'
     +'</div>';
   document.getElementById('modal-body').innerHTML=html;
