@@ -276,8 +276,7 @@ body.qas-env{padding-top:32px}
   <button class="tab" onclick="goTab('cotizaciones',this)" style="color:#e65a27">$ Cotizaciones</button>
   <button class="tab" onclick="goTab('costos',this)" style="color:#3B6D11">💰 Costos</button>
   <button class="tab internal" onclick="goTab('internos',this)">Desarrollo interno</button>
-  
-  <button class="tab" onclick="goTab('kpis',this)" style="color:#e65a27">◎ KPIs</button>
+
   <button class="tab" onclick="goTab('gerencia',this)" style="font-weight:800;color:#6990ab">★ Gerencia</button>
   <button class="tab" onclick="goTab('log',this)">Log</button>
   <button class="tab" onclick="goTab('estadisticas',this)">Estadísticas</button><button class="tab" onclick="goTab('archivo',this)">Archivo</button>
@@ -7026,8 +7025,10 @@ function applyIndCopy(){
 
 // ── KPIs DE LIDERAZGO ──────────────────────────────────────────
 // ── KPIs DE LIDERAZGO v3 ──────────────────────────────────────
-var KPI_EQUIPO_LIDERES = ['Fernanda','Antonio','Montserrat','Nataly','Isabella','Abril','David','Alan','Ernesto','Luis'];
-var KPI_EQUIPO_RESTO = ['Daniel Ramírez','Gabriela Juárez','Michelle Ortega','Irlanda Pacheco','Alan Zapata','Cristian'];
+// Pestaña de KPIs de liderazgo retirada de la interfaz. Los nombres del equipo
+// se derivan de cat.personas (Firebase); sin nombres escritos en el código.
+var KPI_EQUIPO_LIDERES = [];
+var KPI_EQUIPO_RESTO = [];
 var K_KPI = 'gh4_kpi_data';
 function getKpiData(){ return ld(K_KPI,{}); }
 function saveKpiData(d){ sv(K_KPI,d); }
