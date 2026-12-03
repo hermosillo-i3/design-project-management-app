@@ -11762,6 +11762,7 @@ function renderGerencia(){
               +'<div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">'
               +'<button onclick="toggleTaskUrgente('+t.id+')" title="Marcar urgente" style="font-size:9px;padding:1px 7px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700">🔥</button>'
               +'<button onclick="openTaskNota('+t.id+')" title="Agregar nota / respuesta" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">📝 + Nota</button>'
+              +'<button onclick="openTareaDesdeVerCon('+t.id+')" title="Crear tarea de seguimiento (tú eliges si la asignas a alguien)" style="font-size:9px;padding:1px 7px;border:.5px solid #cdebd6;border-radius:4px;background:#f1faf4;cursor:pointer;font-family:Arial;color:#3B6D11;font-weight:700">➕ Tarea</button>'
               +'<button onclick="openEditTask('+t.id+')" title="Editar tarea" style="font-size:9px;padding:1px 7px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏ Editar</button>'
               +'<button onclick="quitarVerCon('+t.id+')" title="Ya lo vi / quitar recordatorio" style="font-size:9px;padding:1px 7px;border:.5px solid #cfe3c4;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#639922;font-weight:700">✓ Ya lo vi</button>'
               +'</div>'
@@ -12381,24 +12382,90 @@ function renderEquipoCarga(allProjs){
   el.innerHTML=html;
 }
 
-function openTaskNota(taskId){
+function openTaskNota(taskId, editIdx){
   const t=tasks.find(function(x){return x.id===taskId;});
   if(!t) return;
   const notas=t.notas||[];
-  document.getElementById('modal-body').innerHTML=`<h3>Notas — ${t.texto.substring(0,50)}${t.texto.length>50?'...':''}</h3>
-    <div style="max-height:200px;overflow-y:auto;margin-bottom:.75rem">
-      ${notas.length?notas.map(function(n){return`<div style="background:#f0f5fa;border-left:3px solid #6990ab;border-radius:6px;padding:6px 10px;margin-bottom:5px">
-        <div style="font-size:9px;color:#a8a8a8;margin-bottom:2px">${n.fecha}</div>
-        <div style="font-size:11px;color:#4C1D95">${n.texto}</div>
-      </div>`;}).join(''):'<div style="font-size:11px;color:#a8a8a8;text-align:center;padding:.5rem">Sin notas aún.</div>'}
-    </div>
-    <div class="fg"><label>Nueva nota</label><textarea id="nota-txt" placeholder="¿En qué quedó? ¿Qué pasó? ¿Cuál fue el resultado?..." style="min-height:70px"></textarea></div>
-    <div style="font-size:10px;color:#67727a;margin-bottom:.5rem">Fecha: <strong>${todayStr}</strong> (se registra automáticamente)</div>
-    <div class="btn-row">
-      <button class="btn" onclick="closeModal()">Cancelar</button>
-      <button class="btn btn-purple" onclick="saveTaskNota(${taskId})">Guardar nota</button>
-    </div>`;
+  const editing=(editIdx!=null&&notas[editIdx]);
+  const notasHtml=notas.length?notas.map(function(n,i){
+    if(editing&&i===editIdx){
+      return '<div style="background:#eef3ff;border-left:3px solid #4338CA;border-radius:6px;padding:6px 10px;margin-bottom:5px">'
+        +'<textarea id="nota-edit-txt" style="width:100%;min-height:55px;font-family:Arial;font-size:11px;padding:5px 7px;border:.5px solid #bfd1e5;border-radius:5px;resize:vertical">'+String(n.texto||'').replace(/</g,'&lt;')+'</textarea>'
+        +'<div style="display:flex;gap:5px;margin-top:4px;justify-content:flex-end">'
+        +'<button class="btn btn-sm" onclick="openTaskNota('+taskId+')">Cancelar</button>'
+        +'<button class="btn btn-sm btn-primary" onclick="saveEditTaskNota('+taskId+','+i+')">Guardar cambio</button></div>'
+        +'</div>';
+    }
+    return '<div style="background:#f0f5fa;border-left:3px solid #6990ab;border-radius:6px;padding:6px 10px;margin-bottom:5px">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">'
+      +'<div style="font-size:9px;color:#a8a8a8">'+(n.fecha||'')+(n.editadoEl?' · editada':'')+'</div>'
+      +'<div style="display:flex;gap:4px">'
+      +'<button title="Editar nota" onclick="openTaskNota('+taskId+','+i+')" style="font-size:10px;padding:0 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;color:#6990ab">✏</button>'
+      +'<button title="Borrar nota" onclick="deleteTaskNota('+taskId+','+i+')" style="font-size:10px;padding:0 6px;border:.5px solid #f0c0b8;border-radius:4px;background:#fff;cursor:pointer;color:#e65a27">🗑</button>'
+      +'</div></div>'
+      +'<div style="font-size:11px;color:#4C1D95">'+String(n.texto||'').replace(/</g,'&lt;')+'</div>'
+      +'</div>';
+  }).join(''):'<div style="font-size:11px;color:#a8a8a8;text-align:center;padding:.5rem">Sin notas aún.</div>';
+  document.getElementById('modal-body').innerHTML='<h3>Notas — '+String(t.texto).substring(0,50).replace(/</g,'&lt;')+(t.texto.length>50?'...':'')+'</h3>'
+    +'<div style="max-height:220px;overflow-y:auto;margin-bottom:.75rem">'+notasHtml+'</div>'
+    +(editing?'':('<div class="fg"><label>Nueva nota</label><textarea id="nota-txt" placeholder="¿En qué quedó? ¿Qué pasó? ¿Cuál fue el resultado?..." style="min-height:70px"></textarea></div>'
+      +'<div style="font-size:10px;color:#67727a;margin-bottom:.5rem">Fecha: <strong>'+todayStr+'</strong> (se registra automáticamente)</div>'
+      +'<div class="btn-row">'
+      +'<button class="btn" onclick="closeModal()">Cerrar</button>'
+      +'<button class="btn btn-purple" onclick="saveTaskNota('+taskId+')">Guardar nota</button>'
+      +'</div>'));
   openModal();
+}
+function saveEditTaskNota(taskId, idx){
+  const el=document.getElementById('nota-edit-txt'); if(!el) return;
+  const v=el.value.trim();
+  const t=tasks.find(function(x){return x.id===taskId;});
+  if(!t||!t.notas||!t.notas[idx]) return;
+  if(!v){alert('La nota no puede quedar vacía. Si quieres quitarla, usa 🗑.');return;}
+  t.notas[idx].texto=v; t.notas[idx].editadoEl=todayStr;
+  sv(K.tasks,tasks);
+  openTaskNota(taskId);
+  if(typeof renderGerencia==='function'&&document.getElementById('p-gerencia')&&document.getElementById('p-gerencia').classList.contains('active'))renderGerencia();
+}
+function deleteTaskNota(taskId, idx){
+  const t=tasks.find(function(x){return x.id===taskId;});
+  if(!t||!t.notas||!t.notas[idx]) return;
+  if(!confirm('¿Borrar esta nota?')) return;
+  t.notas.splice(idx,1);
+  sv(K.tasks,tasks);
+  openTaskNota(taskId);
+  if(typeof renderGerencia==='function'&&document.getElementById('p-gerencia')&&document.getElementById('p-gerencia').classList.contains('active'))renderGerencia();
+}
+function openTareaDesdeVerCon(id){
+  const src=tasks.find(function(x){return x.id===id;});
+  if(!src) return;
+  const personOpts=cat.personas.filter(function(p){return !p.baja;}).sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre));}).map(function(p){return '<option value="'+String(p.nombre).replace(/"/g,'&quot;')+'">'+String(p.nombre).replace(/</g,'&lt;')+'</option>';}).join('');
+  const _actInt=[...activeProjs(),...internos()].sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre));});
+  const projOpts='<option value="">— Sin proyecto —</option>'+_actInt.map(function(p){return '<option value="'+p.id+'" '+(String(src.projId)===String(p.id)?'selected':'')+'>'+String(p.nombre).replace(/</g,'&lt;')+(p.interno?' [INT]':'')+'</option>';}).join('');
+  const ref=String(src.texto||'').substring(0,80).replace(/</g,'&lt;');
+  document.getElementById('modal-body').innerHTML='<h3>Nueva tarea de seguimiento</h3>'
+    +'<div style="font-size:10px;color:#67727a;background:#f5f7fa;border-radius:6px;padding:6px 9px;margin-bottom:10px">Desde el punto: '+ref+(src.texto&&src.texto.length>80?'…':'')+'</div>'
+    +'<div class="fg"><label>Tarea / instrucción</label><textarea id="vt-tt" placeholder="Describe la acción a realizar..." style="min-height:60px"></textarea></div>'
+    +'<div class="fg"><label>Proyecto</label><select id="vt-proj">'+projOpts+'</select></div>'
+    +'<div class="frow"><div class="fg"><label>Asignar a (opcional)</label><select id="vt-ta"><option value="">— Nadie por ahora —</option>'+personOpts+'</select></div><div class="fg"><label>Fecha compromiso</label><input type="date" id="vt-tfc"></div></div>'
+    +'<div style="font-size:10px;color:#a8a8a8;margin-bottom:10px">Si asignas a una persona, se vuelve su tarea oficial y aparece en su lista. Si no, queda como pendiente tuyo.</div>'
+    +'<div class="btn-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveTareaDesdeVerCon()">Crear tarea</button></div>';
+  openModal();
+}
+function saveTareaDesdeVerCon(){
+  const txt=document.getElementById('vt-tt').value.trim();
+  if(!txt){alert('Escribe la tarea.');return;}
+  const pe=document.getElementById('vt-proj');
+  const projId=pe&&pe.value?parseInt(pe.value):null;
+  const asig=document.getElementById('vt-ta').value;
+  const fc=document.getElementById('vt-tfc').value;
+  tasks.push({id:Date.now(),projId:projId,tipo:'task',texto:txt,asignado:asig,fechaPedido:todayStr,fechaCompromiso:fc,bloqueante:false,done:false,archivado:false,fecha:todayStr,notas:[]});
+  sv(K.tasks,tasks);closeModal();
+  if(typeof renderSeg==='function')renderSeg();
+  if(typeof renderPendientes==='function')renderPendientes();
+  if(typeof renderGerencia==='function')renderGerencia();
+  if(typeof renderConsultores==='function')renderConsultores();
+  if(typeof renderInternos==='function')renderInternos();
 }
 
 function saveTaskNota(taskId){
