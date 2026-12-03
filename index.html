@@ -4418,6 +4418,7 @@ function renderEquipo(){
       <div style="display:flex;justify-content:space-between;align-items:center;border-top:.5px solid #eef2f6;padding-top:8px;margin-top:4px">
         <span style="font-size:10px;color:#a8a8a8">${ult1?'💬 Último 1:1: '+fmtD(ult1):'💬 Sin 1:1'}</span>
         <div style="display:flex;gap:5px">
+          <button class="btn btn-sm no-print" style="background:#eef3ff;color:#254a8b;border-color:#b9c9ee;font-weight:700" title="Anotar nota de 1:1 / seguimiento" onclick="openSeguimientoAdd(${persona.id})">📝 Nota</button>
           <button class="btn btn-sm no-print" onclick="openPersonDetail('${persona.nombre}','${persona.rol}')">Ver detalle</button>
           <button class="btn btn-sm no-print" onclick="openEditPersona(${persona.id})">Editar</button>
           <button class="btn btn-sm no-print" style="background:#6990ab;color:#fff;border-color:#6990ab" title="Retro" onclick="exportRetro(\`${persona.nombre}\`)">📋</button>
