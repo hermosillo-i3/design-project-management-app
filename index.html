@@ -11758,8 +11758,10 @@ function renderGerencia(){
             html+='<div style="padding:7px 12px;border-bottom:.5px solid #e8eef4">'
               +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+String(t.texto||'').replace(/</g,'&lt;')+'</div>'
               +'<div style="font-size:9px;color:#67727a;margin-top:2px">'+(pr?String(pr.nombre).replace(/</g,'&lt;')+' · ':'')+(t.asignado?'pedido a '+String(t.asignado).replace(/</g,'&lt;'):'')+(t.fechaCompromiso?' · <span style="color:'+(ov?'#e65a27':'#67727a')+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':'')+'</span>':'')+'</div>'
-              +'<div style="display:flex;gap:5px;margin-top:4px">'
+              +((t.notas&&t.notas.length)?'<div style="margin-top:4px;display:flex;flex-direction:column;gap:2px">'+t.notas.map(function(n){return '<div style="background:#f0f5fa;border-left:2px solid #6990ab;border-radius:4px;padding:3px 7px;font-size:10px;color:#4C1D95"><span style="color:#a8a8a8;font-size:9px;margin-right:5px">'+(n.fecha?fmtD(n.fecha):'')+'</span>'+String(n.texto||'').replace(/</g,'&lt;')+'</div>';}).join('')+'</div>':'')
+              +'<div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">'
               +'<button onclick="toggleTaskUrgente('+t.id+')" title="Marcar urgente" style="font-size:9px;padding:1px 7px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700">🔥</button>'
+              +'<button onclick="openTaskNota('+t.id+')" title="Agregar nota / respuesta" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">📝 + Nota</button>'
               +'<button onclick="openEditTask('+t.id+')" title="Editar tarea" style="font-size:9px;padding:1px 7px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏ Editar</button>'
               +'<button onclick="quitarVerCon('+t.id+')" title="Ya lo vi / quitar recordatorio" style="font-size:9px;padding:1px 7px;border:.5px solid #cfe3c4;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#639922;font-weight:700">✓ Ya lo vi</button>'
               +'</div>'
@@ -12414,6 +12416,10 @@ function saveTaskNota(taskId){
   // If seguimiento panel is visible, re-render it too
   if(document.getElementById('p-seguimiento')&&document.getElementById('p-seguimiento').classList.contains('active')){
     renderSeg();
+  }
+  // If Gerencia panel is visible (VER CON lives there), refresh it so the new note shows
+  if(typeof renderGerencia==='function'&&document.getElementById('p-gerencia')&&document.getElementById('p-gerencia').classList.contains('active')){
+    renderGerencia();
   }
 }
 
