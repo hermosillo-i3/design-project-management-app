@@ -876,46 +876,46 @@ function toggleDriveSync(){
 
 const defCat={
   personas:[
-    {id:1,nombre:'Antonio Reyes',rol:'Líder de Proyecto',coord:'AR',capacidad:100},
-    {id:2,nombre:'Fernanda',rol:'Líder de Proyecto',coord:'FO',capacidad:100},
-    {id:3,nombre:'Nataly',rol:'Líder de Proyecto',coord:'FO',capacidad:100},
-    {id:4,nombre:'Nataly Jaramillo',rol:'Líder de Proyecto',coord:'FO',capacidad:100},
-    {id:5,nombre:'Isabella',rol:'Líder de Proyecto',coord:'FO',capacidad:100},
-    {id:6,nombre:'Montse',rol:'Diseñadora',coord:'DM',capacidad:100},
-    {id:7,nombre:'Damaris',rol:'Líder de Proyecto',coord:'DM',capacidad:100},
-    {id:8,nombre:'Salma',rol:'Diseñadora',coord:'FO',capacidad:100},
-    {id:9,nombre:'Alan Yan',rol:'Líder de Proyecto',coord:'AY',capacidad:100},
-    {id:10,nombre:'Mich',rol:'Diseñadora',coord:'FO',capacidad:100},
-    {id:11,nombre:'AG',rol:'Líder de Proyecto',coord:'AG',capacidad:100},
+    {id:1,nombre:'Persona 1',rol:'Líder de Proyecto',coord:'C1',capacidad:100},
+    {id:2,nombre:'Persona 2',rol:'Líder de Proyecto',coord:'C2',capacidad:100},
+    {id:3,nombre:'Persona 3',rol:'Líder de Proyecto',coord:'C2',capacidad:100},
+    {id:4,nombre:'Persona 4',rol:'Líder de Proyecto',coord:'C2',capacidad:100},
+    {id:5,nombre:'Persona 5',rol:'Líder de Proyecto',coord:'C2',capacidad:100},
+    {id:6,nombre:'Persona 6',rol:'Diseñador(a)',coord:'C3',capacidad:100},
+    {id:7,nombre:'Persona 7',rol:'Líder de Proyecto',coord:'C3',capacidad:100},
+    {id:8,nombre:'Persona 8',rol:'Diseñador(a)',coord:'C2',capacidad:100},
+    {id:9,nombre:'Persona 9',rol:'Líder de Proyecto',coord:'C5',capacidad:100},
+    {id:10,nombre:'Persona 10',rol:'Diseñador(a)',coord:'C2',capacidad:100},
+    {id:11,nombre:'Persona 11',rol:'Líder de Proyecto',coord:'C4',capacidad:100},
   ],
-  coordinadores:['AR','FO','DM','AG','AY','JC'],
+  coordinadores:['C1','C2','C3','C4','C5','C6'],
   consultores:[
-    {id:1,nombre:'Jesús Portillo',especialidad:'Estructural / Revisión'},
-    {id:2,nombre:'Ernesto Muñoz',especialidad:'Revisión / Aprobación'},
-    {id:3,nombre:'Luis Macías',especialidad:'Revisión / Aprobación'},
+    {id:1,nombre:'Consultor 1',especialidad:'Estructural / Revisión'},
+    {id:2,nombre:'Consultor 2',especialidad:'Revisión / Aprobación'},
+    {id:3,nombre:'Consultor 3',especialidad:'Revisión / Aprobación'},
   ]
 };
 
 const defProjects=[
-  {id:1,num:1,interno:false,etapa:'PRECON',nombre:'Hines MEX 07',cliente:'Hines - Amazon',tipo:'Obra Nueva',coord:'AR',equipo:['Antonio Reyes'],consultores:[{nombre:'Jesús Portillo',rol:'Revisor',prioridad:1,diasSinResp:3}],arranque:'2026-04-06',entrega:'2026-04-13',presentacion:'2026-04-17',estatus:'En riesgo',avance:70,prioridad:'Alta',causa:'',sinCliente:7,docs:{ckRev:'✅',ckEnt:'🔄',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:2,num:2,interno:false,etapa:'PRECON',nombre:'Pirelli - Expansión',cliente:'Pirelli',tipo:'Expansión',coord:'FO',equipo:['Fernanda'],consultores:[{nombre:'Ernesto Muñoz',rol:'Aprobador',prioridad:2,diasSinResp:10}],arranque:'',entrega:'2026-04-10',presentacion:'2026-04-22',estatus:'Retrasado',avance:50,prioridad:'Alta',causa:'Cliente no aprueba',sinCliente:10,docs:{ckRev:'❌',ckEnt:'❌',lista:'✅',prog:'🔄'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:3,num:3,interno:false,etapa:'PRECON',nombre:'Hitachi - Lobster Expansión',cliente:'Centinela',tipo:'Expansión',coord:'FO',equipo:['Nataly','Mich'],consultores:[],arranque:'',entrega:'',presentacion:'2026-04-23',estatus:'En tiempo',avance:40,prioridad:'Media',causa:'',sinCliente:3,docs:{ckRev:'❌',ckEnt:'❌',lista:'🔄',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:4,num:4,interno:false,etapa:'PRECON',nombre:'Biblioteca TEC CEM',cliente:'ITESM',tipo:'Obra Nueva c/diseño terceros',coord:'FO',equipo:['Nataly'],consultores:[],arranque:'',entrega:'2026-04-17',presentacion:'',estatus:'En riesgo',avance:60,prioridad:'Media',causa:'',sinCliente:5,docs:{ckRev:'❌',ckEnt:'❌',lista:'✅',prog:'🔄'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:5,num:5,interno:false,etapa:'PRECON',nombre:'Patio San Cayetano',cliente:'Traxión',tipo:'Obra Nueva',coord:'FO',equipo:['Isabella'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'Pausado',avance:10,prioridad:'Baja',causa:'Cliente no entrega info',sinCliente:30,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:6,num:6,interno:false,etapa:'PRECON',nombre:'Parque Ind. - Santa Catarina',cliente:'Traxión',tipo:'Obra Nueva',coord:'FO',equipo:['Isabella'],consultores:[{nombre:'Ernesto Muñoz',rol:'Revisor',prioridad:1,diasSinResp:15}],arranque:'',entrega:'2026-04-17',presentacion:'',estatus:'En riesgo',avance:80,prioridad:'Alta',causa:'Cliente no entrega info',sinCliente:15,docs:{ckRev:'🔄',ckEnt:'❌',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:7,num:7,interno:false,etapa:'PRECON',nombre:'MRP',cliente:'MRP',tipo:'Obra Nueva c/diseño terceros',coord:'FO',equipo:['Nataly Jaramillo'],consultores:[],arranque:'2026-04-15',entrega:'2026-05-14',presentacion:'',estatus:'En tiempo',avance:25,prioridad:'Media',causa:'',sinCliente:2,docs:{ckRev:'❌',ckEnt:'❌',lista:'✅',prog:'🔄'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:8,num:8,interno:false,etapa:'PRECON',nombre:'Amazon POD',cliente:'Amazon',tipo:'Expansión',coord:'FO',equipo:['Nataly'],consultores:[],arranque:'',entrega:'2026-05-08',presentacion:'',estatus:'En tiempo',avance:20,prioridad:'Media',causa:'',sinCliente:1,docs:{ckRev:'❌',ckEnt:'❌',lista:'🔄',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:9,num:9,interno:false,etapa:'PRECON',nombre:'Agrosirtec',cliente:'Agrosirtec',tipo:'Parque Industrial',coord:'DM',equipo:['Montse'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:10,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:10,num:10,interno:false,etapa:'PRECON',nombre:'MELI Los Encinos',cliente:'',tipo:'Obra Nueva',coord:'DM',equipo:['Montse'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:5,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:11,num:11,interno:false,etapa:'EJECUTIVO',nombre:'Purina',cliente:'',tipo:'Ejecución para Obra',coord:'DM',equipo:['Damaris'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:55,prioridad:'Media',causa:'',sinCliente:4,docs:{ckRev:'🔄',ckEnt:'❌',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:12,num:12,interno:false,etapa:'EJECUTIVO',nombre:'P&G',cliente:'',tipo:'Ejecución diseño',coord:'FO',equipo:['Isabella','Salma'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:45,prioridad:'Media',causa:'',sinCliente:2,docs:{ckRev:'🔄',ckEnt:'❌',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:13,num:13,interno:false,etapa:'EJECUTIVO',nombre:'Tane - Anteproyecto',cliente:'Grupo Bal',tipo:'Ejecución diseño',coord:'AG',equipo:['AG'],consultores:[{nombre:'Luis Macías',rol:'Aprobador',prioridad:2,diasSinResp:21}],arranque:'',entrega:'',presentacion:'',estatus:'En riesgo',avance:30,prioridad:'Alta',causa:'Cliente no aprueba',sinCliente:21,docs:{ckRev:'❌',ckEnt:'❌',lista:'🔄',prog:'🔄'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:14,num:14,interno:false,etapa:'EJECUTIVO',nombre:'CEDIS Walmart MXL',cliente:'',tipo:'Ejecución para Obra',coord:'AY',equipo:['Alan Yan'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:60,prioridad:'Media',causa:'',sinCliente:5,docs:{ckRev:'🔄',ckEnt:'🔄',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:15,num:15,interno:false,etapa:'REVISIONES',nombre:'Platah BLDG 4',cliente:'',tipo:'Revisiones/garantías',coord:'JC',equipo:['Jesús Portillo'],consultores:[{nombre:'Jesús Portillo',rol:'Revisor',prioridad:1,diasSinResp:0}],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:90,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'✅',ckEnt:'✅',lista:'✅',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:16,num:16,interno:false,etapa:'REVISIONES',nombre:'ARCO 57',cliente:'Antonio',tipo:'Revisiones/garantías',coord:'',equipo:[],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:30,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:17,num:17,interno:false,etapa:'REVISIONES',nombre:'MELI XVIII',cliente:'Antonio',tipo:'Revisiones/garantías',coord:'',equipo:[],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:20,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
-  {id:18,num:1,interno:true,etapa:'INTERNO',nombre:'Búsqueda de nuevos clientes',cliente:'',tipo:'Desarrollo de negocio',coord:'',equipo:['Antonio Reyes','Fernanda'],consultores:[],arranque:'2026-01-01',entrega:'',presentacion:'',estatus:'En proceso',avance:30,prioridad:'Media',causa:'',sinCliente:0,docs:{ckRev:'N/A',ckEnt:'N/A',lista:'N/A',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr,proximoAvance:'2026-04-25'},
-  {id:19,num:2,interno:true,etapa:'INTERNO',nombre:'Proceso estructural con Jesús',cliente:'',tipo:'Proceso / Metodología',coord:'',equipo:['Nataly','AG'],consultores:[{nombre:'Jesús Portillo',rol:'Colaborador',prioridad:1,diasSinResp:5}],arranque:'2026-02-01',entrega:'',presentacion:'',estatus:'En proceso',avance:50,prioridad:'Alta',causa:'',sinCliente:0,docs:{ckRev:'N/A',ckEnt:'N/A',lista:'N/A',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr,proximoAvance:'2026-04-22'},
+  {id:1,num:1,interno:false,etapa:'PRECON',nombre:'Proyecto 1',cliente:'Cliente 1',tipo:'Obra Nueva',coord:'C1',equipo:['Persona 1'],consultores:[{nombre:'Consultor 1',rol:'Revisor',prioridad:1,diasSinResp:3}],arranque:'2026-04-06',entrega:'2026-04-13',presentacion:'2026-04-17',estatus:'En riesgo',avance:70,prioridad:'Alta',causa:'',sinCliente:7,docs:{ckRev:'✅',ckEnt:'🔄',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:2,num:2,interno:false,etapa:'PRECON',nombre:'Proyecto 2',cliente:'Cliente 2',tipo:'Expansión',coord:'C2',equipo:['Persona 2'],consultores:[{nombre:'Consultor 2',rol:'Aprobador',prioridad:2,diasSinResp:10}],arranque:'',entrega:'2026-04-10',presentacion:'2026-04-22',estatus:'Retrasado',avance:50,prioridad:'Alta',causa:'Cliente no aprueba',sinCliente:10,docs:{ckRev:'❌',ckEnt:'❌',lista:'✅',prog:'🔄'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:3,num:3,interno:false,etapa:'PRECON',nombre:'Proyecto 3',cliente:'Cliente 3',tipo:'Expansión',coord:'C2',equipo:['Persona 3','Persona 10'],consultores:[],arranque:'',entrega:'',presentacion:'2026-04-23',estatus:'En tiempo',avance:40,prioridad:'Media',causa:'',sinCliente:3,docs:{ckRev:'❌',ckEnt:'❌',lista:'🔄',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:4,num:4,interno:false,etapa:'PRECON',nombre:'Proyecto 4',cliente:'Cliente 4',tipo:'Obra Nueva c/diseño terceros',coord:'C2',equipo:['Persona 3'],consultores:[],arranque:'',entrega:'2026-04-17',presentacion:'',estatus:'En riesgo',avance:60,prioridad:'Media',causa:'',sinCliente:5,docs:{ckRev:'❌',ckEnt:'❌',lista:'✅',prog:'🔄'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:5,num:5,interno:false,etapa:'PRECON',nombre:'Proyecto 5',cliente:'Cliente 5',tipo:'Obra Nueva',coord:'C2',equipo:['Persona 5'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'Pausado',avance:10,prioridad:'Baja',causa:'Cliente no entrega info',sinCliente:30,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:6,num:6,interno:false,etapa:'PRECON',nombre:'Proyecto 6',cliente:'Cliente 5',tipo:'Obra Nueva',coord:'C2',equipo:['Persona 5'],consultores:[{nombre:'Consultor 2',rol:'Revisor',prioridad:1,diasSinResp:15}],arranque:'',entrega:'2026-04-17',presentacion:'',estatus:'En riesgo',avance:80,prioridad:'Alta',causa:'Cliente no entrega info',sinCliente:15,docs:{ckRev:'🔄',ckEnt:'❌',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:7,num:7,interno:false,etapa:'PRECON',nombre:'Proyecto 7',cliente:'Cliente 6',tipo:'Obra Nueva c/diseño terceros',coord:'C2',equipo:['Persona 4'],consultores:[],arranque:'2026-04-15',entrega:'2026-05-14',presentacion:'',estatus:'En tiempo',avance:25,prioridad:'Media',causa:'',sinCliente:2,docs:{ckRev:'❌',ckEnt:'❌',lista:'✅',prog:'🔄'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:8,num:8,interno:false,etapa:'PRECON',nombre:'Proyecto 8',cliente:'Cliente 7',tipo:'Expansión',coord:'C2',equipo:['Persona 3'],consultores:[],arranque:'',entrega:'2026-05-08',presentacion:'',estatus:'En tiempo',avance:20,prioridad:'Media',causa:'',sinCliente:1,docs:{ckRev:'❌',ckEnt:'❌',lista:'🔄',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:9,num:9,interno:false,etapa:'PRECON',nombre:'Proyecto 9',cliente:'Cliente 8',tipo:'Parque Industrial',coord:'C3',equipo:['Persona 6'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:10,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:10,num:10,interno:false,etapa:'PRECON',nombre:'Proyecto 10',cliente:'',tipo:'Obra Nueva',coord:'C3',equipo:['Persona 6'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:5,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'❌'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:11,num:11,interno:false,etapa:'EJECUTIVO',nombre:'Proyecto 11',cliente:'',tipo:'Ejecución para Obra',coord:'C3',equipo:['Persona 7'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:55,prioridad:'Media',causa:'',sinCliente:4,docs:{ckRev:'🔄',ckEnt:'❌',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:12,num:12,interno:false,etapa:'EJECUTIVO',nombre:'Proyecto 12',cliente:'',tipo:'Ejecución diseño',coord:'C2',equipo:['Persona 5','Persona 8'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:45,prioridad:'Media',causa:'',sinCliente:2,docs:{ckRev:'🔄',ckEnt:'❌',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:13,num:13,interno:false,etapa:'EJECUTIVO',nombre:'Proyecto 13',cliente:'Cliente 9',tipo:'Ejecución diseño',coord:'C4',equipo:['Persona 11'],consultores:[{nombre:'Consultor 3',rol:'Aprobador',prioridad:2,diasSinResp:21}],arranque:'',entrega:'',presentacion:'',estatus:'En riesgo',avance:30,prioridad:'Alta',causa:'Cliente no aprueba',sinCliente:21,docs:{ckRev:'❌',ckEnt:'❌',lista:'🔄',prog:'🔄'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:14,num:14,interno:false,etapa:'EJECUTIVO',nombre:'Proyecto 14',cliente:'',tipo:'Ejecución para Obra',coord:'C5',equipo:['Persona 9'],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:60,prioridad:'Media',causa:'',sinCliente:5,docs:{ckRev:'🔄',ckEnt:'🔄',lista:'✅',prog:'✅'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:15,num:15,interno:false,etapa:'REVISIONES',nombre:'Proyecto 15',cliente:'',tipo:'Revisiones/garantías',coord:'C6',equipo:['Consultor 1'],consultores:[{nombre:'Consultor 1',rol:'Revisor',prioridad:1,diasSinResp:0}],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:90,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'✅',ckEnt:'✅',lista:'✅',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:16,num:16,interno:false,etapa:'REVISIONES',nombre:'Proyecto 16',cliente:'Cliente 10',tipo:'Revisiones/garantías',coord:'',equipo:[],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:30,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:17,num:17,interno:false,etapa:'REVISIONES',nombre:'Proyecto 17',cliente:'Cliente 10',tipo:'Revisiones/garantías',coord:'',equipo:[],consultores:[],arranque:'',entrega:'',presentacion:'',estatus:'En tiempo',avance:20,prioridad:'Baja',causa:'',sinCliente:0,docs:{ckRev:'❌',ckEnt:'❌',lista:'❌',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr},
+  {id:18,num:1,interno:true,etapa:'INTERNO',nombre:'Proyecto interno 1',cliente:'',tipo:'Desarrollo de negocio',coord:'',equipo:['Persona 1','Persona 2'],consultores:[],arranque:'2026-01-01',entrega:'',presentacion:'',estatus:'En proceso',avance:30,prioridad:'Media',causa:'',sinCliente:0,docs:{ckRev:'N/A',ckEnt:'N/A',lista:'N/A',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr,proximoAvance:'2026-04-25'},
+  {id:19,num:2,interno:true,etapa:'INTERNO',nombre:'Proyecto interno 2',cliente:'',tipo:'Proceso / Metodología',coord:'',equipo:['Persona 3','Persona 11'],consultores:[{nombre:'Consultor 1',rol:'Colaborador',prioridad:1,diasSinResp:5}],arranque:'2026-02-01',entrega:'',presentacion:'',estatus:'En proceso',avance:50,prioridad:'Alta',causa:'',sinCliente:0,docs:{ckRev:'N/A',ckEnt:'N/A',lista:'N/A',prog:'N/A'},bloqueadoPor:'',archivado:false,archivedAt:'',ultimaActualizacion:todayStr,proximoAvance:'2026-04-22'},
 ];
 
 // Migrate cot data from broken 'undefined' key if needed
@@ -1705,7 +1705,7 @@ function _normFecha(s){
   return s;
 }
 function descargarFormatoProyectos(){
-  var ejemplo=['CEDIS Ejemplo Norte','Cliente Ejemplo','Monterrey, Zona Norte','Av. Ejemplo 123','Obra Nueva','EJECUTIVO','Ganado','Abril Gamboa','Juan Cruz','Nataly Jaramillo; Daniel Ramirez','2021-03-15','2021-09-30','25000','40000','100'];
+  var ejemplo=['Proyecto Ejemplo Norte','Cliente Ejemplo','Ciudad, Zona Ejemplo','Av. Ejemplo 123','Obra Nueva','EJECUTIVO','Ganado','Coordinador Ejemplo','Líder Ejemplo','Persona Ejemplo 1; Persona Ejemplo 2','2021-03-15','2021-09-30','25000','40000','100'];
   var csv=[PROJ_CSV_HEADERS,ejemplo].map(function(r){return r.map(_csvCell).join(',');}).join('\n');
   var blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Formato_Proyectos_Historicos.csv';a.click();URL.revokeObjectURL(a.href);
@@ -3638,7 +3638,7 @@ function _segItemHtml(item){
 }
 function _taskFlagsBox(t){
   t=t||{};
-  var revconNames=Array.from(new Set([...(cat.consultores||[]).map(function(c){return c.nombre;}),...(cat.personas||[]).map(function(p){return p.nombre;}),'Ernesto Muñoz','Luis Macías','Jesús Portillo'].filter(Boolean))).sort(function(a,b){return a.localeCompare(b);});
+  var revconNames=Array.from(new Set([...(cat.consultores||[]).map(function(c){return c.nombre;}),...(cat.personas||[]).map(function(p){return p.nombre;})].filter(Boolean))).sort(function(a,b){return a.localeCompare(b);});
   var revconOpts=revconNames.map(function(n){return '<option value="'+String(n).replace(/"/g,'&quot;')+'">';}).join('');
   return '<div class="fg" style="background:#fdecea;border:.5px solid #f5b89b;border-radius:8px;padding:8px 10px">'
     +'<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:#e65a27"><input type="checkbox" id="t-urgente" '+(t.urgente?'checked':'')+' style="width:14px;height:14px"> 🔥 Marcar como urgente</label>'
@@ -3646,14 +3646,14 @@ function _taskFlagsBox(t){
     +'<div class="fg" style="background:#fff8f0;border:.5px solid #f0c98a;border-radius:8px;padding:8px 10px">'
     +'<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:#854f0b"><input type="checkbox" id="t-revtaller" '+(t.revTaller?'checked':'')+' style="width:14px;height:14px"> 🔧 Revisar con jefe de taller / consultor</label>'
     +'<div style="font-size:9px;color:#a8a8a8;margin:3px 0 5px">Aparecerá en la columna Comentarios del Reporte Departamento de Diseño.</div>'
-    +'<input id="t-revcon" list="revcon-dl" value="'+String(t.revTallerCon||'').replace(/"/g,'&quot;')+'" placeholder="¿Con quién? (Ernesto Muñoz, Luis Macías, Jesús Portillo…)" style="width:100%;font-family:Arial;font-size:12px;padding:6px 8px;border:.5px solid #bfd1e5;border-radius:6px">'
+    +'<input id="t-revcon" list="revcon-dl" value="'+String(t.revTallerCon||'').replace(/"/g,'&quot;')+'" placeholder="¿Con quién? (nombre del jefe de taller o consultor…)" style="width:100%;font-family:Arial;font-size:12px;padding:6px 8px;border:.5px solid #bfd1e5;border-radius:6px">'
     +'<datalist id="revcon-dl">'+revconOpts+'</datalist>'
     +'</div>'
     +'<div class="fg" style="background:#eef3ff;border:.5px solid #b9c9ee;border-radius:8px;padding:8px 10px">'
     +'<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:#254a8b"><input type="checkbox" id="t-gerdes" '+(t.gerDesarrollo?'checked':'')+' style="width:14px;height:14px"> 📌 Instrucción de Gerencia de Desarrollo</label>'
     +'<div style="font-size:9px;color:#a8a8a8;margin:3px 0 5px">Sale en el Reporte Gerencia Desarrollo para bajarlo al equipo.</div>'
-    +'<input id="t-gerdesde" list="gerdes-dl" value="'+String(t.gerDesarrolloDe||'').replace(/"/g,'&quot;')+'" placeholder="¿Quién lo solicitó? (Paulina Castellanos / Miriam Gutiérrez)" style="width:100%;font-family:Arial;font-size:12px;padding:6px 8px;border:.5px solid #bfd1e5;border-radius:6px">'
-    +'<datalist id="gerdes-dl"><option value="Paulina Castellanos"><option value="Miriam Gutiérrez"></datalist>'
+    +'<input id="t-gerdesde" list="gerdes-dl" value="'+String(t.gerDesarrolloDe||'').replace(/"/g,'&quot;')+'" placeholder="¿Quién lo solicitó? (nombre de gerencia)" style="width:100%;font-family:Arial;font-size:12px;padding:6px 8px;border:.5px solid #bfd1e5;border-radius:6px">'
+    +'<datalist id="gerdes-dl"></datalist>'
     +'</div>'
     +'<div class="fg" style="background:#f5f7fa;border:.5px solid #d7dde5;border-radius:8px;padding:8px 10px">'
     +'<label style="font-weight:700;color:#475569">👀 Verlo con (recordatorio personal)</label>'
@@ -5389,7 +5389,7 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
       });
 
       // INDIRECTOS
-      var indRows=cot.indirectos||ld(K.indBase,'[{"seccion": "Sueldos", "desc": "Gerente de Dise\\u00f1o", "unidad": "mes", "qty": 0.5, "precio": 120000}, {"seccion": "Sueldos", "desc": "Jefe de Dise\\u00f1o", "unidad": "mes", "qty": 0.7, "precio": 95000}, {"seccion": "Sueldos", "desc": "Proyectista", "unidad": "mes", "qty": 2, "precio": 45000}, {"seccion": "Sueldos", "desc": "Jefe de Presupuestos", "unidad": "mes", "qty": 1, "precio": 0}, {"seccion": "Sueldos", "desc": "Analista MEP", "unidad": "mes", "qty": 0.7, "precio": 0}, {"seccion": "Sueldos", "desc": "Analista Civil", "unidad": "mes", "qty": 0.5, "precio": 65000}, {"seccion": "Servicios b\\u00e1sicos de administraci\\u00f3n mensual", "desc": "Renta y Mantenimiento", "unidad": "mes", "qty": 2, "precio": 8000}, {"seccion": "Servicios b\\u00e1sicos de administraci\\u00f3n mensual", "desc": "Servicios Mensuales", "unidad": "mes", "qty": 2, "precio": 3132.75}, {"seccion": "Servicios b\\u00e1sicos de administraci\\u00f3n mensual", "desc": "Licencias Software (3)", "unidad": "mes", "qty": 3, "precio": 11814}, {"seccion": "Servicios b\\u00e1sicos de administraci\\u00f3n mensual", "desc": "Impresiones", "unidad": "lote", "qty": 1, "precio": 6500}, {"seccion": "Activos Fijos", "desc": "Equipo de c\\u00f3mputo", "unidad": "mes", "qty": 6, "precio": 2083}, {"seccion": "Activos Fijos", "desc": "Mobiliario", "unidad": "mes", "qty": 6, "precio": 1352.25}, {"seccion": "Vi\\u00e1ticos", "desc": "Vi\\u00e1ticos nacionales", "unidad": "lte", "qty": 1, "precio": 0}, {"seccion": "Vi\\u00e1ticos", "desc": "Vuelos", "unidad": "lte", "qty": 1, "precio": 0}, {"seccion": "Vi\\u00e1ticos", "desc": "Hotel", "unidad": "lte", "qty": 1, "precio": 0}, {"seccion": "Vi\\u00e1ticos", "desc": "Comidas + ubers", "unidad": "d\\u00eda", "qty": 1, "precio": 0}]');
+      var indRows=cot.indirectos||ld(K.indBase,'[{"seccion": "Sueldos", "desc": "Gerente de Dise\\u00f1o", "unidad": "mes", "qty": 0.5, "precio": 0}, {"seccion": "Sueldos", "desc": "Jefe de Dise\\u00f1o", "unidad": "mes", "qty": 0.7, "precio": 0}, {"seccion": "Sueldos", "desc": "Proyectista", "unidad": "mes", "qty": 2, "precio": 0}, {"seccion": "Sueldos", "desc": "Jefe de Presupuestos", "unidad": "mes", "qty": 1, "precio": 0}, {"seccion": "Sueldos", "desc": "Analista MEP", "unidad": "mes", "qty": 0.7, "precio": 0}, {"seccion": "Sueldos", "desc": "Analista Civil", "unidad": "mes", "qty": 0.5, "precio": 0}, {"seccion": "Servicios b\\u00e1sicos de administraci\\u00f3n mensual", "desc": "Renta y Mantenimiento", "unidad": "mes", "qty": 2, "precio": 0}, {"seccion": "Servicios b\\u00e1sicos de administraci\\u00f3n mensual", "desc": "Servicios Mensuales", "unidad": "mes", "qty": 2, "precio": 0}, {"seccion": "Servicios b\\u00e1sicos de administraci\\u00f3n mensual", "desc": "Licencias Software (3)", "unidad": "mes", "qty": 3, "precio": 0}, {"seccion": "Servicios b\\u00e1sicos de administraci\\u00f3n mensual", "desc": "Impresiones", "unidad": "lote", "qty": 1, "precio": 0}, {"seccion": "Activos Fijos", "desc": "Equipo de c\\u00f3mputo", "unidad": "mes", "qty": 6, "precio": 0}, {"seccion": "Activos Fijos", "desc": "Mobiliario", "unidad": "mes", "qty": 6, "precio": 0}, {"seccion": "Vi\\u00e1ticos", "desc": "Vi\\u00e1ticos nacionales", "unidad": "lte", "qty": 1, "precio": 0}, {"seccion": "Vi\\u00e1ticos", "desc": "Vuelos", "unidad": "lte", "qty": 1, "precio": 0}, {"seccion": "Vi\\u00e1ticos", "desc": "Hotel", "unidad": "lte", "qty": 1, "precio": 0}, {"seccion": "Vi\\u00e1ticos", "desc": "Comidas + ubers", "unidad": "d\\u00eda", "qty": 1, "precio": 0}]');
       if(typeof indRows==='string'){try{indRows=JSON.parse(indRows);}catch(e){indRows=[];}}
       var indTotal=indRows.reduce(function(s,r){return s+(parseFloat(r.qty)||0)*(parseFloat(r.precio)||0);},0);
       var indPct=parseFloat(cot.indIndirecto)||0;
@@ -5986,18 +5986,18 @@ function renderCotHistorico(el,cots,allProjs,catCot){
 // ── INDIRECTOS ──────────────────────────────────────────────
 var IND_SECCIONS=['Sueldos','Servicios básicos de administración mensual','Activos Fijos','Viáticos'];
 var IND_DEFAULT=[
-  {seccion:'Sueldos',desc:'Gerente de Diseño',unidad:'mes',qty:0.5,precio:120000},
-  {seccion:'Sueldos',desc:'Jefe de Diseño',unidad:'mes',qty:0.7,precio:95000},
-  {seccion:'Sueldos',desc:'Proyectista',unidad:'mes',qty:2,precio:45000},
+  {seccion:'Sueldos',desc:'Gerente de Diseño',unidad:'mes',qty:0.5,precio:0},
+  {seccion:'Sueldos',desc:'Jefe de Diseño',unidad:'mes',qty:0.7,precio:0},
+  {seccion:'Sueldos',desc:'Proyectista',unidad:'mes',qty:2,precio:0},
   {seccion:'Sueldos',desc:'Jefe de Presupuestos',unidad:'mes',qty:1,precio:0},
   {seccion:'Sueldos',desc:'Analista MEP',unidad:'mes',qty:0.7,precio:0},
-  {seccion:'Sueldos',desc:'Analista Civil',unidad:'mes',qty:0.5,precio:65000},
-  {seccion:'Servicios básicos de administración mensual',desc:'Renta y Mantenimiento',unidad:'mes',qty:2,precio:8000},
-  {seccion:'Servicios básicos de administración mensual',desc:'Servicios Mensuales',unidad:'mes',qty:2,precio:3132.75},
-  {seccion:'Servicios básicos de administración mensual',desc:'Licencias Software (3)',unidad:'mes',qty:3,precio:11814},
-  {seccion:'Servicios básicos de administración mensual',desc:'Impresiones',unidad:'lote',qty:1,precio:6500},
-  {seccion:'Activos Fijos',desc:'Equipo de cómputo',unidad:'mes',qty:6,precio:2083},
-  {seccion:'Activos Fijos',desc:'Mobiliario',unidad:'mes',qty:6,precio:1352.25},
+  {seccion:'Sueldos',desc:'Analista Civil',unidad:'mes',qty:0.5,precio:0},
+  {seccion:'Servicios básicos de administración mensual',desc:'Renta y Mantenimiento',unidad:'mes',qty:2,precio:0},
+  {seccion:'Servicios básicos de administración mensual',desc:'Servicios Mensuales',unidad:'mes',qty:2,precio:0},
+  {seccion:'Servicios básicos de administración mensual',desc:'Licencias Software (3)',unidad:'mes',qty:3,precio:0},
+  {seccion:'Servicios básicos de administración mensual',desc:'Impresiones',unidad:'lote',qty:1,precio:0},
+  {seccion:'Activos Fijos',desc:'Equipo de cómputo',unidad:'mes',qty:6,precio:0},
+  {seccion:'Activos Fijos',desc:'Mobiliario',unidad:'mes',qty:6,precio:0},
   {seccion:'Viáticos',desc:'Viáticos nacionales',unidad:'lte',qty:1,precio:0},
   {seccion:'Viáticos',desc:'Vuelos',unidad:'lte',qty:1,precio:0},
   {seccion:'Viáticos',desc:'Hotel',unidad:'lte',qty:1,precio:0},
@@ -10210,7 +10210,7 @@ function openEditTask(id){
   if(t.asignado&&_asigNames.indexOf(t.asignado)<0)_asigNames.push(t.asignado);
   _asigNames.sort((a,b)=>a.localeCompare(b));
   const personOpts=_asigNames.map(n=>`<option ${n===t.asignado?'selected':''} value="${String(n).replace(/"/g,'&quot;')}">${n}</option>`).join('');
-  const revconNames=Array.from(new Set([...(cat.consultores||[]).map(c=>c.nombre),...(cat.personas||[]).map(p=>p.nombre),'Ernesto Muñoz','Luis Macías','Jesús Portillo'].filter(Boolean))).sort((a,b)=>a.localeCompare(b));
+  const revconNames=Array.from(new Set([...(cat.consultores||[]).map(c=>c.nombre),...(cat.personas||[]).map(p=>p.nombre)].filter(Boolean))).sort((a,b)=>a.localeCompare(b));
   const revconOpts=revconNames.map(n=>`<option value="${String(n).replace(/"/g,'&quot;')}">`).join('');
   const _actInt=[...activeProjs(),...internos()].sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
   const _archP=projects.filter(p=>p.archivado).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
@@ -13267,7 +13267,7 @@ function openNave(id){
   var fg=function(label,id2,val,ph,type){return '<div class="fg"><label>'+label+'</label><input type="'+(type||'text')+'" id="'+id2+'" value="'+esc(val)+'" placeholder="'+(ph||'')+'"></div>';};
   var sh=function(t,c){return '<div style="font-size:10px;font-weight:700;color:'+(c||'#7C3AED')+';text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px">'+t+'</div>';};
   document.getElementById('modal-body').innerHTML='<h3>'+(id?'Editar nave':'Nueva nave de referencia')+'</h3>'
-    +'<div class="frow">'+fg('Nombre de la nave','nv-nombre',n.nombre,'Ej: CEDIS Walmart MTY')+fg('Cliente','nv-cliente',n.cliente,'opcional')+'</div>'
+    +'<div class="frow">'+fg('Nombre de la nave','nv-nombre',n.nombre,'Ej: Nave Ejemplo Norte')+fg('Cliente','nv-cliente',n.cliente,'opcional')+'</div>'
     +'<div class="frow"><div class="fg"><label>Tipo</label><select id="nv-tipo">'+opt(['Obra nueva','Expansión','Mixta'],n.tipo)+'</select></div>'
       +'<div class="fg"><label>Proyecto ligado (opcional)</label><select id="nv-proj">'+projOpts+'</select></div>'
       +fg('Fecha','nv-fecha',n.fecha||todayStr,'','date')+'</div>'
