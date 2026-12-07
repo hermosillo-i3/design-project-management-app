@@ -10961,6 +10961,17 @@ function openEscenarios(cotId){
   var cot=getCots().find(function(c){return String(c.id)===String(cotId);});if(!cot)return;
   var m2=parseFloat(cot.areaM2)||0;var tc=parseFloat(cot.tipoCambio)||18;
   var espsA=(cot.especialidades||[]).filter(function(e){return e.asesores&&e.asesores.length;});
+  // Mismo orden que la pantalla de Cotizaciones: agrupado por categoría (alfabético) salvo en "Lista libre"
+  (function(){
+    if(_cotVLibreMap()[cot.id]) return; // lista libre: respeta el orden tal cual
+    var _cc; try{ _cc=migrateCotCat(getCotCat()); }catch(e){ _cc=null; }
+    if(!_cc) return;
+    var _cats=Object.keys(_cc).sort();
+    var _ord=[];
+    _cats.forEach(function(cat){ espsA.forEach(function(e){ if(e.categoria===cat) _ord.push(e); }); });
+    espsA.forEach(function(e){ if(_ord.indexOf(e)<0) _ord.push(e); });
+    espsA=_ord;
+  })();
   if(!window.__escSel||window.__escCot!==String(cotId)){
     window.__escCot=String(cotId);window.__escSel={};window.__escInd='';
     espsA.forEach(function(e){window.__escSel[e.nombre]=e.asesores.findIndex(function(a){return a.elegido;});});
