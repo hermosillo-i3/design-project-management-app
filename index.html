@@ -258,6 +258,7 @@ body.qas-env{padding-top:32px}
   <div class="topbar-right no-print">
     <button class="btn" onclick="exportJSON()" title="Exportar todos los datos" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">⬇ Exportar JSON</button>
     <button class="btn" onclick="importJSON()" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">⬆ Importar JSON</button>
+    <button class="btn" onclick="exportParaClaude()" title="Descargar TODO el estado actual en un archivo para dárselo a Claude" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">🤖 Exportar para Claude</button>
     <button class="btn btn-green" onclick="exportExec()">Resumen ejecutivo</button>
     <button class="btn btn-green" onclick="exportPDF()">PDF completo</button>
     <button class="btn" onclick="openCatalogo()">Equipo &amp; catálogo</button>
@@ -10425,6 +10426,21 @@ function saveLogSeg(id){
 }
 
 // ── BACKUP / RESTORE ────────────────────────────────────────
+function exportParaClaude(){
+  try{
+    // TODO el estado actual (lo que se guarda en Firestore state/main = window.__ghCache)
+    var data=Object.assign({}, window.__ghCache||{});
+    var now=new Date();
+    data.exportado_en=now.toISOString();
+    var fecha=now.toISOString().split('T')[0]; // AAAA-MM-DD
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='gestion-diseno-export-'+fecha+'.json';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }catch(e){ alert('No se pudo exportar: '+(e&&e.message?e.message:e)); }
+}
 function exportJSON(){
   const allProjs=ld(K.proj,[]);
   const execProjComments={};
