@@ -10971,23 +10971,32 @@ function openEscenarios(cotId){
   var fmt=function(n){return '$'+Math.round(n||0).toLocaleString('es-MX');};
   var esc=function(s){return String(s==null?'':s).replace(/</g,'&lt;');};
   window.__escEsps=espsA.map(function(e){return e.nombre;});
-  var rows=espsA.map(function(e,i){
+  // Matriz: filas = conceptos, columnas = opciones (asesores) para elegir con un clic
+  var maxOpts=espsA.reduce(function(m,e){return Math.max(m,(e.asesores||[]).length);},0);
+  var _thOpt='text-align:center;padding:6px 8px;font-size:9px;font-weight:700;color:#67727a;border-bottom:.5px solid #bfd1e5;min-width:150px';
+  var head='<thead><tr style="background:#f8fafc">'
+    +'<th style="text-align:left;padding:6px 10px;font-size:9px;font-weight:700;color:#67727a;border-bottom:.5px solid #bfd1e5;min-width:150px;position:sticky;left:0;background:#f8fafc;z-index:2">Concepto</th>';
+  for(var _c=0;_c<maxOpts;_c++){ head+='<th style="'+_thOpt+'">Opción '+(_c+1)+'</th>'; }
+  head+='<th style="text-align:center;padding:6px 8px;font-size:9px;font-weight:700;color:#67727a;border-bottom:.5px solid #bfd1e5;min-width:90px">Sin asesor</th></tr></thead>';
+  var body=espsA.map(function(e,i){
     var selIdx=(e.nombre in sel)?parseInt(sel[e.nombre]):-1;
-    var aseRows=e.asesores.map(function(a,j){
-      var on=String(j)===String(selIdx);var cv=parseFloat(a.costoMXN)||0;
-      return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'
-        +'<button type="button" class="escchip" data-idx="'+j+'" onclick="escPick('+i+','+j+')" style="flex:0 0 auto;min-width:160px;max-width:220px;text-align:left;font-size:10px;padding:5px 10px;border-radius:6px;border:.5px solid '+(on?'#3B6D11':'#bfd1e5')+';background:'+(on?'#3B6D11':'#fff')+';color:'+(on?'#fff':'#254467')+';font-weight:'+(on?'700':'500')+';cursor:pointer;font-family:Arial;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+esc(a.empresa||('Asesor '+(j+1)))+'">'+esc(a.empresa||('Asesor '+(j+1)))+'</button>'
-        +'<span style="font-size:9px;color:#a8a8a8">$</span>'
-        +'<input type="text" value="'+(cv?cv:'')+'" onchange="escSetCosto('+i+','+j+',this.value)" placeholder="0" style="width:120px;font-size:11px;padding:4px 7px;border:.5px solid #bfd1e5;border-radius:5px;font-family:Arial;text-align:right" title="Editar costo — se guarda en la cotización">'
-        +'<span style="font-size:9px;color:#a8a8a8">MXN</span>'
-        +'</div>';
-    }).join('');
-    return '<div id="escrow_'+i+'" style="padding:8px 0;border-bottom:.5px solid #eef2f6">'
-      +'<div style="font-size:11px;font-weight:700;color:#254467;margin-bottom:5px">'+esc(e.nombre)+'</div>'
-      +aseRows
-      +'<button type="button" class="escchip" data-idx="-1" onclick="escPick('+i+',-1)" style="font-size:9px;padding:3px 9px;border-radius:6px;border:.5px solid '+(selIdx===-1?'#3B6D11':'#bfd1e5')+';background:'+(selIdx===-1?'#3B6D11':'#fff')+';color:'+(selIdx===-1?'#fff':'#67727a')+';cursor:pointer;font-family:Arial;margin-top:2px">— ninguno —</button>'
-      +'</div>';
+    var tds='';
+    for(var c=0;c<maxOpts;c++){
+      if(c<e.asesores.length){
+        var a=e.asesores[c];var on=String(c)===String(selIdx);var cv=parseFloat(a.costoMXN)||0;
+        tds+='<td style="padding:6px;border-bottom:.5px solid #eef2f6;border-left:.5px solid #f3f6f9;vertical-align:top">'
+          +'<button type="button" class="escchip" data-idx="'+c+'" onclick="escPick('+i+','+c+')" style="display:block;width:100%;text-align:left;font-size:10px;padding:5px 9px;border-radius:6px;border:.5px solid '+(on?'#3B6D11':'#bfd1e5')+';background:'+(on?'#3B6D11':'#fff')+';color:'+(on?'#fff':'#254467')+';font-weight:'+(on?'700':'500')+';cursor:pointer;font-family:Arial;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+esc(a.empresa||('Asesor '+(c+1)))+'">'+esc(a.empresa||('Asesor '+(c+1)))+'</button>'
+          +'<div style="display:flex;align-items:center;gap:3px;margin-top:4px;justify-content:flex-end"><span style="font-size:9px;color:#a8a8a8">$</span><input type="text" value="'+(cv?cv:'')+'" onchange="escSetCosto('+i+','+c+',this.value)" placeholder="0" style="width:100px;font-size:10px;padding:3px 5px;border:.5px solid #bfd1e5;border-radius:4px;font-family:Arial;text-align:right" title="Editar costo — se guarda en la cotización"></div>'
+          +'</td>';
+      } else {
+        tds+='<td style="border-bottom:.5px solid #eef2f6;border-left:.5px solid #f3f6f9;background:#fcfcfd"></td>';
+      }
+    }
+    tds+='<td style="padding:6px;border-bottom:.5px solid #eef2f6;border-left:.5px solid #f3f6f9;text-align:center;vertical-align:top"><button type="button" class="escchip" data-idx="-1" onclick="escPick('+i+',-1)" style="font-size:9px;padding:5px 9px;border-radius:6px;border:.5px solid '+(selIdx===-1?'#3B6D11':'#bfd1e5')+';background:'+(selIdx===-1?'#3B6D11':'#fff')+';color:'+(selIdx===-1?'#fff':'#67727a')+';cursor:pointer;font-family:Arial">— ninguno —</button></td>';
+    return '<tr id="escrow_'+i+'"><td style="padding:6px 10px;font-size:11px;font-weight:700;color:#254467;border-bottom:.5px solid #eef2f6;position:sticky;left:0;background:#fff;z-index:1">'+esc(e.nombre)+'</td>'+tds+'</tr>';
   }).join('');
+  var rows=espsA.length?'<div style="overflow-x:auto;border:.5px solid #eef2f6;border-radius:8px">'
+    +'<table style="border-collapse:collapse;min-width:'+(150+maxOpts*160+100)+'px">'+head+'<tbody>'+body+'</tbody></table></div>':'';
   var _mt=_escMetrics(cot,sel,indOv);var tot=_mt.grandTotal;var dir=_mt.grandDirect;
   // Escenarios guardados (comparativa)
   var saved=(cot.escenarios||[]).map(function(s){var mt=_escMetrics(cot,s.sel||{},s.indPct);return {id:s.id,nombre:s.nombre,fecha:s.fecha,total:mt.grandTotal,directo:mt.grandDirect,indPct:s.indPct};});
