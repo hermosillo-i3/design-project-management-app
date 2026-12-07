@@ -5367,6 +5367,7 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
             +'<td class="cotcol-coment" style="padding:5px 8px;font-size:10px;color:#67727a;max-width:130px;word-break:break-word">'+(esp.comentario||'')+'</td>'
             +'<td class="cotcol-param" style="padding:5px 8px;text-align:center"><input type="checkbox" '+(esp.parametrico?'checked':'')+' onchange="toggleParam(\''+cotIdEsc+'\',\''+espNombreEsc+'\',this.checked)" title="Costo paramétrico"></td>'
             +'<td style="padding:5px 8px;white-space:nowrap">'
+            +'<input type="number" min="1" value="'+(_espI+1)+'" title="Escribe el número de posición y presiona Enter para mover este concepto" onchange="setEspPos(\''+cotIdEsc+'\',\''+espNombreEsc+'\',this.value)" style="width:40px;font-size:10px;padding:1px 3px;border:.5px solid #BA7517;border-radius:4px;font-family:Arial;text-align:center;color:#BA7517;font-weight:700;margin-right:4px">'
             +'<button onclick="moveEspCot(\''+cotIdEsc+'\',\''+espNombreEsc+'\',-1)" title="Subir concepto" '+(_espI===0?'disabled':'')+' style="font-size:10px;padding:1px 5px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:'+(_espI===0?'default':'pointer')+';font-family:Arial;color:'+(_espI===0?'#d7dde5':'#67727a')+'">▲</button>'
             +'<button onclick="moveEspCot(\''+cotIdEsc+'\',\''+espNombreEsc+'\',1)" title="Bajar concepto" '+(_espI===espsEnCot.length-1?'disabled':'')+' style="font-size:10px;padding:1px 5px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:'+(_espI===espsEnCot.length-1?'default':'pointer')+';font-family:Arial;color:'+(_espI===espsEnCot.length-1?'#d7dde5':'#67727a')+';margin-left:2px">▼</button>'
             +'<button onclick="openEspModal(\''+cotIdEsc+'\',\''+espNombreEsc+'\')" style="font-size:9px;padding:2px 7px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;margin-left:4px">Ver</button>'
@@ -10918,6 +10919,32 @@ function moveEspCot(cotId,espNombre,dir){
   if(target<0||target>=sameIdx.length) return;
   var a=sameIdx[pos], b=sameIdx[target];
   var tmp=arr[a]; arr[a]=arr[b]; arr[b]=tmp;
+  saveCots(cots);
+  renderCotizaciones();
+}
+// Mover un concepto a una posición exacta escribiendo el número (dentro de su grupo visible)
+function setEspPos(cotId,espNombre,posRaw){
+  var pos=parseInt(String(posRaw).replace(/[^0-9]/g,''),10);
+  var cots=getCots();
+  var cot=cots.find(function(c){return String(c.id)===String(cotId);});
+  if(!cot||!Array.isArray(cot.especialidades)){ renderCotizaciones(); return; }
+  var arr=cot.especialidades;
+  var cur=-1;
+  for(var i=0;i<arr.length;i++){ if(arr[i].nombre===espNombre){cur=i;break;} }
+  if(cur<0||isNaN(pos)){ renderCotizaciones(); return; }
+  var vLibre=!!_cotVLibreMap()[cotId];
+  var groupIdx=[];
+  if(vLibre){ for(var k=0;k<arr.length;k++){ groupIdx.push(k); } }
+  else { var categoria=arr[cur].categoria; for(var k2=0;k2<arr.length;k2++){ if(arr[k2].categoria===categoria) groupIdx.push(k2); } }
+  var items=groupIdx.map(function(ix){ return arr[ix]; });
+  var fromPos=items.indexOf(arr[cur]);
+  var target=pos-1;
+  if(target<0) target=0;
+  if(target>items.length-1) target=items.length-1;
+  if(target===fromPos){ renderCotizaciones(); return; }
+  var moved=items.splice(fromPos,1)[0];
+  items.splice(target,0,moved);
+  groupIdx.forEach(function(slot,ix){ arr[slot]=items[ix]; });
   saveCots(cots);
   renderCotizaciones();
 }
