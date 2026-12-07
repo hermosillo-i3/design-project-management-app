@@ -5222,6 +5222,7 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
       var tc=parseFloat(cot.tipoCambio)||18;
       var m2=parseFloat(cot.areaM2)||0;
       var mt=parseFloat(cot.areaTerreno)||0;
+      var _vLibre=!!_cotVLibreMap()[cot.id];
       var cats=Object.keys(catCot).sort();
       var grandTotMXN=0,grandTotConInd=0,grandTotCob=0,grandTotNeto=0;
 
@@ -5253,6 +5254,8 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
         +(cot.indDis?'<span style="font-size:10px;background:#eef3f7;color:#5B21B6;border-radius:4px;padding:1px 6px">Dis: '+cot.indDis+'%</span>':'')
         +'<button onclick="toggleCotOficial(\''+cot.id+'\')" title="Marcar como oficial / aceptada" style="font-size:10px;padding:2px 8px;border:.5px solid #639922;border-radius:5px;background:'+(cot.oficial?'#3B6D11':'#fff')+';color:'+(cot.oficial?'#fff':'#3B6D11')+';cursor:pointer;font-family:Arial;font-weight:700">'+(cot.oficial?'✓ Oficial':'✓ Marcar oficial')+'</button>'
         +'<button onclick="openEditCotizacion(\''+cot.id+'\')" style="font-size:10px;padding:2px 8px;border:.5px solid #bfd1e5;border-radius:5px;background:#fff;cursor:pointer;font-family:Arial">Editar</button>'
+        +'<button onclick="ordenarCotAZ(\''+cot.id+'\')" title="Ordenar los conceptos alfabéticamente (A→Z)" style="font-size:10px;padding:2px 8px;border:.5px solid #bfd1e5;border-radius:5px;background:#fff;color:#67727a;cursor:pointer;font-family:Arial">🔤 A→Z</button>'
+        +'<button onclick="toggleCotVLibre(\''+cot.id+'\')" title="'+(_vLibre?'Volver a agrupar por categoría':'Ver todos los conceptos en una sola lista para moverlos libremente entre categorías')+'" style="font-size:10px;padding:2px 8px;border:.5px solid '+(_vLibre?'#7C3AED':'#bfd1e5')+';border-radius:5px;background:'+(_vLibre?'#f3eefe':'#fff')+';color:#5B21B6;cursor:pointer;font-family:Arial;font-weight:'+(_vLibre?'700':'400')+'">📋 '+(_vLibre?'Agrupado':'Lista libre')+'</button>'
         +'<button data-cotid="'+cot.id+'" onclick="imprimirCotizacion(this.dataset.cotid)" style="font-size:10px;padding:2px 8px;border:.5px solid #6990ab;border-radius:5px;background:#fff;color:#6990ab;cursor:pointer;font-family:Arial">🖨 Imprimir</button>'
         +'<button data-cotid="'+cot.id+'" onclick="openComparativaModal(this.dataset.cotid)" style="font-size:10px;padding:2px 8px;border:.5px solid #7C3AED;border-radius:5px;background:#fff;color:#7C3AED;cursor:pointer;font-family:Arial">⚖ Comparar</button>'
         +'<button onclick="openEscenarios(\''+cot.id+'\')" style="font-size:10px;padding:2px 8px;border:.5px solid #BA7517;border-radius:5px;background:#fff;color:#BA7517;cursor:pointer;font-family:Arial">🎚️ Escenarios</button>'
@@ -5285,14 +5288,15 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
         +'</label>'
         +'</div>';
 
-      cats.forEach(function(cat){
-        var espsEnCot=(cot.especialidades||[]).filter(function(e){return e.categoria===cat;});
+      var _cotGroups=_vLibre?[null]:cats;
+      _cotGroups.forEach(function(cat){
+        var espsEnCot=_vLibre?(cot.especialidades||[]).slice():(cot.especialidades||[]).filter(function(e){return e.categoria===cat;});
         if(!espsEnCot.length) return;
         var ind_cat=cat==='Estudios Preliminares'?cot.indEst:cot.indDis;
         var catTotMXN=0,catTotUSD=0,catTotIndir=0,catTotConInd=0,catTotCob=0,catTotNeto=0;
 
         html+='<div style="margin-bottom:10px">'
-          +'<div style="font-size:9px;font-weight:700;color:#67727a;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;padding-bottom:4px;border-bottom:.5px solid #eef2f6">'+cat+'</div>'
+          +'<div style="font-size:9px;font-weight:700;color:#67727a;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;padding-bottom:4px;border-bottom:.5px solid #eef2f6">'+(_vLibre?'📋 Todos los conceptos (lista libre)':cat)+'</div>'
           +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;min-width:780px">'
           +'<thead><tr style="background:#f8fafc">'
           +'<th style="text-align:left;padding:4px 8px;font-size:9px;font-weight:700;color:#67727a;border-bottom:.5px solid #bfd1e5;min-width:130px">Especialidad</th>'
@@ -5322,7 +5326,8 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
           var mxnReal=parseFloat(elegido&&elegido.costoMXN)||0;
           var mxn=isParam&&m2&&histAvg?Math.round(histAvg*m2):mxnReal;
           var cob=parseFloat(elegido&&elegido.cobradoMXN)||0;
-          var ind=parseFloat(esp.indirecto!=null?esp.indirecto:(ind_cat||0));
+          var _indCatRow=_vLibre?(esp.categoria==='Estudios Preliminares'?cot.indEst:cot.indDis):ind_cat;
+          var ind=parseFloat(esp.indirecto!=null?esp.indirecto:(_indCatRow||0));
           var indir$=mxn*(ind/100);
           var conInd=mxn+indir$;
           var usd=tc?mxn/tc:0;
@@ -5346,7 +5351,7 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
           var espNombreEsc=esp.nombre.replace(/'/g,"\'");
           var cotIdEsc=cot.id;
           html+='<tr ondragover="event.preventDefault()" ondrop="cotEspDrop(event,\''+cotIdEsc+'\',\''+espNombreEsc+'\')" style="border-bottom:.5px solid #eef2f6'+(over?';background:#fff8f6':isParam?';background:#FEFCE8':'')+'">'
-            +'<td style="padding:5px 8px;font-weight:600"><span draggable="true" ondragstart="cotEspDragStart(event,\''+cotIdEsc+'\',\''+espNombreEsc+'\')" title="Arrastra para reordenar" style="cursor:grab;color:#b0bac4;font-size:13px;margin-right:5px;user-select:none">⠿</span>'+esp.nombre+'</td>'
+            +'<td style="padding:5px 8px;font-weight:600"><span draggable="true" ondragstart="cotEspDragStart(event,\''+cotIdEsc+'\',\''+espNombreEsc+'\')" title="Arrastra para reordenar" style="cursor:grab;color:#b0bac4;font-size:13px;margin-right:5px;user-select:none">⠿</span>'+esp.nombre+(_vLibre&&esp.categoria?' <span style="font-size:8px;font-weight:600;background:#eef2f6;color:#67727a;border-radius:4px;padding:1px 5px;white-space:nowrap">'+esp.categoria+'</span>':'')+'</td>'
             +'<td style="padding:5px 8px;font-size:10px;color:#67727a">'+(elegido?elegido.empresa+(elegido.contacto?'<br><span style="font-size:9px">'+elegido.contacto+'</span>':''):'<button onclick="openEspModal(\''+cotIdEsc+'\',\''+espNombreEsc+'\')" style="font-size:9px;padding:2px 7px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial">+ Asesores</button>')+'</td>'
             +'<td style="padding:5px 8px;text-align:right;font-style:'+(isParam?'italic':'normal')+'">'+(mxn?'$'+mxn.toLocaleString('es-MX',{maximumFractionDigits:0}):'-')+(isParam?'<span style="font-size:8px;color:#3a6080"> ∿</span>':'')+'</td>'
             +'<td class="cotcol-m2const" style="padding:5px 8px;text-align:right;color:#67727a">'+(m2v?'$'+m2v.toFixed(2):'-')+'</td>'
@@ -5372,7 +5377,7 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
         });
 
         html+='<tr style="background:#f8fafc;font-weight:700;font-size:11px">'
-          +'<td style="padding:5px 8px;color:#254467" colspan="2">Total '+cat+'</td>'
+          +'<td style="padding:5px 8px;color:#254467" colspan="2">'+(_vLibre?'Total general':'Total '+cat)+'</td>'
           +'<td style="padding:5px 8px;text-align:right">'+(catTotMXN?'$'+catTotMXN.toLocaleString('es-MX',{maximumFractionDigits:0}):'-')+'</td>'
           +'<td class="cotcol-m2const" style="padding:5px 8px;text-align:right;color:#67727a">'+(m2&&catTotMXN?'$'+(catTotMXN/m2).toFixed(2):'-')+'</td>'
           +'<td class="cotcol-m2ext" style="padding:5px 8px;text-align:right;color:#2e7d57">'+(mt&&catTotMXN?'$'+(catTotMXN/mt).toFixed(2):'-')+'</td>'
@@ -10868,6 +10873,23 @@ function setReembolso(cotId,espNombre,val){
   renderCotizaciones();
 }
 // Mover manualmente un concepto (especialidad) arriba/abajo dentro de su categoría
+// Estado "Lista libre" (ver conceptos sin agrupar por categoría) por cotización
+function _cotVLibreMap(){ return ld('gh_cot_vlibre',{})||{}; }
+function toggleCotVLibre(cotId){
+  var m=_cotVLibreMap();
+  m[cotId]=!m[cotId];
+  sv('gh_cot_vlibre',m);
+  renderCotizaciones();
+}
+// Ordenar conceptos alfabéticamente (A→Z)
+function ordenarCotAZ(cotId){
+  var cots=getCots();
+  var cot=cots.find(function(c){return String(c.id)===String(cotId);});
+  if(!cot||!Array.isArray(cot.especialidades)) return;
+  cot.especialidades.sort(function(a,b){ return String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'}); });
+  saveCots(cots);
+  renderCotizaciones();
+}
 function moveEspCot(cotId,espNombre,dir){
   var cots=getCots();
   var cot=cots.find(function(c){return String(c.id)===String(cotId);});
@@ -10876,9 +10898,10 @@ function moveEspCot(cotId,espNombre,dir){
   var cur=-1;
   for(var i=0;i<arr.length;i++){ if(arr[i].nombre===espNombre){cur=i;break;} }
   if(cur<0) return;
-  var categoria=arr[cur].categoria;
+  var vLibre=!!_cotVLibreMap()[cotId];
   var sameIdx=[];
-  for(var j=0;j<arr.length;j++){ if(arr[j].categoria===categoria) sameIdx.push(j); }
+  if(vLibre){ for(var j=0;j<arr.length;j++){ sameIdx.push(j); } }
+  else { var categoria=arr[cur].categoria; for(var k=0;k<arr.length;k++){ if(arr[k].categoria===categoria) sameIdx.push(k); } }
   var pos=sameIdx.indexOf(cur);
   var target=pos+dir;
   if(target<0||target>=sameIdx.length) return;
@@ -10887,7 +10910,7 @@ function moveEspCot(cotId,espNombre,dir){
   saveCots(cots);
   renderCotizaciones();
 }
-// Arrastrar para reordenar conceptos (dentro de su categoría)
+// Arrastrar para reordenar conceptos (dentro de su categoría; en "Lista libre" entre categorías)
 function cotEspDragStart(ev,cotId,espNombre){
   window.__cotDrag={cotId:String(cotId),nombre:espNombre};
   if(ev&&ev.dataTransfer){try{ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',espNombre);}catch(e){}}
@@ -10900,9 +10923,11 @@ function cotEspDrop(ev,cotId,targetNombre){
   var cot=cots.find(function(c){return String(c.id)===String(cotId);});
   if(!cot||!Array.isArray(cot.especialidades)) return;
   var arr=cot.especialidades;
+  var vLibre=!!_cotVLibreMap()[cotId];
   var from=-1,to=-1;
   for(var i=0;i<arr.length;i++){ if(from<0&&arr[i].nombre===d.nombre)from=i; if(to<0&&arr[i].nombre===targetNombre)to=i; }
-  if(from<0||to<0||arr[from].categoria!==arr[to].categoria) return; // solo dentro de la misma categoría
+  if(from<0||to<0) return;
+  if(!vLibre&&arr[from].categoria!==arr[to].categoria) return; // agrupado: solo dentro de la misma categoría
   var moved=arr.splice(from,1)[0];
   var tgt=-1;
   for(var j=0;j<arr.length;j++){ if(arr[j].nombre===targetNombre){tgt=j;break;} }
