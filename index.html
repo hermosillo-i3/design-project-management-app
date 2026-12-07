@@ -8720,13 +8720,24 @@ function saveCotizacion(existingId,preselProjId){
   if(prev) existingEsps=prev.especialidades||[];
   else if(existingId){var p2=cots.find(function(c){return c.id===existingId;});if(p2)existingEsps=p2.especialidades||[];}
   var checked=[...document.querySelectorAll('#modal-body input[data-esp]:checked')];
-  var especialidades=checked.map(function(cb){
+  // Datos de cada concepto marcado (nombre, categoría, % indirecto)
+  var checkedList=checked.map(function(cb){
     var n=cb.getAttribute('data-esp');
     var cat=cb.getAttribute('data-cat');
     var indInput=document.querySelector('#modal-body input[data-ind="'+n+'"]');
     var indVal=indInput&&indInput.value!==''?parseFloat(indInput.value):null;
-    var p=existingEsps.find(function(e){return e.nombre===n;});
-    return p?Object.assign({},p,{categoria:cat,indirecto:indVal}):{nombre:n,categoria:cat,asesores:[],indirecto:indVal};
+    return {n:n,cat:cat,indVal:indVal};
+  });
+  var pending={};checkedList.forEach(function(c){pending[c.n]=c;});
+  var especialidades=[];
+  // 1) Conserva el orden manual existente de los conceptos que siguen marcados
+  existingEsps.forEach(function(e){
+    var c=pending[e.nombre];
+    if(c){especialidades.push(Object.assign({},e,{categoria:c.cat,indirecto:c.indVal}));delete pending[e.nombre];}
+  });
+  // 2) Agrega las partidas NUEVAS al final (sin reacomodar las anteriores)
+  checkedList.forEach(function(c){
+    if(pending[c.n]){especialidades.push({nombre:c.n,categoria:c.cat,asesores:[],indirecto:c.indVal});delete pending[c.n];}
   });
   // Preserve indirectos and other fields from existing cot
   var prevCot=cots.find(function(c){return c.id===finalId;})||{};
