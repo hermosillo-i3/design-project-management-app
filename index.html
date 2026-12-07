@@ -8720,13 +8720,24 @@ function saveCotizacion(existingId,preselProjId){
   if(prev) existingEsps=prev.especialidades||[];
   else if(existingId){var p2=cots.find(function(c){return c.id===existingId;});if(p2)existingEsps=p2.especialidades||[];}
   var checked=[...document.querySelectorAll('#modal-body input[data-esp]:checked')];
-  var especialidades=checked.map(function(cb){
+  // Datos de cada concepto marcado (nombre, categoría, % indirecto)
+  var checkedList=checked.map(function(cb){
     var n=cb.getAttribute('data-esp');
     var cat=cb.getAttribute('data-cat');
     var indInput=document.querySelector('#modal-body input[data-ind="'+n+'"]');
     var indVal=indInput&&indInput.value!==''?parseFloat(indInput.value):null;
-    var p=existingEsps.find(function(e){return e.nombre===n;});
-    return p?Object.assign({},p,{categoria:cat,indirecto:indVal}):{nombre:n,categoria:cat,asesores:[],indirecto:indVal};
+    return {n:n,cat:cat,indVal:indVal};
+  });
+  var pending={};checkedList.forEach(function(c){pending[c.n]=c;});
+  var especialidades=[];
+  // 1) Conserva el orden manual existente de los conceptos que siguen marcados
+  existingEsps.forEach(function(e){
+    var c=pending[e.nombre];
+    if(c){especialidades.push(Object.assign({},e,{categoria:c.cat,indirecto:c.indVal}));delete pending[e.nombre];}
+  });
+  // 2) Agrega las partidas NUEVAS al final (sin reacomodar las anteriores)
+  checkedList.forEach(function(c){
+    if(pending[c.n]){especialidades.push({nombre:c.n,categoria:c.cat,asesores:[],indirecto:c.indVal});delete pending[c.n];}
   });
   // Preserve indirectos and other fields from existing cot
   var prevCot=cots.find(function(c){return c.id===finalId;})||{};
@@ -10961,6 +10972,17 @@ function openEscenarios(cotId){
   var cot=getCots().find(function(c){return String(c.id)===String(cotId);});if(!cot)return;
   var m2=parseFloat(cot.areaM2)||0;var tc=parseFloat(cot.tipoCambio)||18;
   var espsA=(cot.especialidades||[]).filter(function(e){return e.asesores&&e.asesores.length;});
+  // Mismo orden que la pantalla de Cotizaciones: agrupado por categoría (alfabético) salvo en "Lista libre"
+  (function(){
+    if(_cotVLibreMap()[cot.id]) return; // lista libre: respeta el orden tal cual
+    var _cc; try{ _cc=migrateCotCat(getCotCat()); }catch(e){ _cc=null; }
+    if(!_cc) return;
+    var _cats=Object.keys(_cc).sort();
+    var _ord=[];
+    _cats.forEach(function(cat){ espsA.forEach(function(e){ if(e.categoria===cat) _ord.push(e); }); });
+    espsA.forEach(function(e){ if(_ord.indexOf(e)<0) _ord.push(e); });
+    espsA=_ord;
+  })();
   if(!window.__escSel||window.__escCot!==String(cotId)){
     window.__escCot=String(cotId);window.__escSel={};window.__escInd='';
     espsA.forEach(function(e){window.__escSel[e.nombre]=e.asesores.findIndex(function(a){return a.elegido;});});
