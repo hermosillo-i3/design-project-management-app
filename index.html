@@ -5345,8 +5345,8 @@ function renderCotTabla(el,cots,allProjs,filterProj,catCot){
           }
           var espNombreEsc=esp.nombre.replace(/'/g,"\'");
           var cotIdEsc=cot.id;
-          html+='<tr style="border-bottom:.5px solid #eef2f6'+(over?';background:#fff8f6':isParam?';background:#FEFCE8':'')+'">'
-            +'<td style="padding:5px 8px;font-weight:600">'+esp.nombre+'</td>'
+          html+='<tr ondragover="event.preventDefault()" ondrop="cotEspDrop(event,\''+cotIdEsc+'\',\''+espNombreEsc+'\')" style="border-bottom:.5px solid #eef2f6'+(over?';background:#fff8f6':isParam?';background:#FEFCE8':'')+'">'
+            +'<td style="padding:5px 8px;font-weight:600"><span draggable="true" ondragstart="cotEspDragStart(event,\''+cotIdEsc+'\',\''+espNombreEsc+'\')" title="Arrastra para reordenar" style="cursor:grab;color:#b0bac4;font-size:13px;margin-right:5px;user-select:none">⠿</span>'+esp.nombre+'</td>'
             +'<td style="padding:5px 8px;font-size:10px;color:#67727a">'+(elegido?elegido.empresa+(elegido.contacto?'<br><span style="font-size:9px">'+elegido.contacto+'</span>':''):'<button onclick="openEspModal(\''+cotIdEsc+'\',\''+espNombreEsc+'\')" style="font-size:9px;padding:2px 7px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial">+ Asesores</button>')+'</td>'
             +'<td style="padding:5px 8px;text-align:right;font-style:'+(isParam?'italic':'normal')+'">'+(mxn?'$'+mxn.toLocaleString('es-MX',{maximumFractionDigits:0}):'-')+(isParam?'<span style="font-size:8px;color:#3a6080"> ∿</span>':'')+'</td>'
             +'<td class="cotcol-m2const" style="padding:5px 8px;text-align:right;color:#67727a">'+(m2v?'$'+m2v.toFixed(2):'-')+'</td>'
@@ -10884,6 +10884,30 @@ function moveEspCot(cotId,espNombre,dir){
   if(target<0||target>=sameIdx.length) return;
   var a=sameIdx[pos], b=sameIdx[target];
   var tmp=arr[a]; arr[a]=arr[b]; arr[b]=tmp;
+  saveCots(cots);
+  renderCotizaciones();
+}
+// Arrastrar para reordenar conceptos (dentro de su categoría)
+function cotEspDragStart(ev,cotId,espNombre){
+  window.__cotDrag={cotId:String(cotId),nombre:espNombre};
+  if(ev&&ev.dataTransfer){try{ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',espNombre);}catch(e){}}
+}
+function cotEspDrop(ev,cotId,targetNombre){
+  if(ev&&ev.preventDefault)ev.preventDefault();
+  var d=window.__cotDrag; window.__cotDrag=null;
+  if(!d||String(d.cotId)!==String(cotId)||d.nombre===targetNombre) return;
+  var cots=getCots();
+  var cot=cots.find(function(c){return String(c.id)===String(cotId);});
+  if(!cot||!Array.isArray(cot.especialidades)) return;
+  var arr=cot.especialidades;
+  var from=-1,to=-1;
+  for(var i=0;i<arr.length;i++){ if(from<0&&arr[i].nombre===d.nombre)from=i; if(to<0&&arr[i].nombre===targetNombre)to=i; }
+  if(from<0||to<0||arr[from].categoria!==arr[to].categoria) return; // solo dentro de la misma categoría
+  var moved=arr.splice(from,1)[0];
+  var tgt=-1;
+  for(var j=0;j<arr.length;j++){ if(arr[j].nombre===targetNombre){tgt=j;break;} }
+  if(tgt<0){ arr.splice(from,0,moved); return; }
+  arr.splice(tgt,0,moved);
   saveCots(cots);
   renderCotizaciones();
 }
