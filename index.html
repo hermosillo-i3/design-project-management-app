@@ -3789,6 +3789,51 @@ function toggleTaskUrgente(id){
   if(typeof renderPendientes==='function')renderPendientes();
   if(typeof renderGerencia==='function')renderGerencia();
 }
+// ── "Mandar a Claude": marca la tarea con 🎯 y abre un correo recordatorio ──
+function _taskProjName(t){ var p=(projects||[]).find(function(x){return x.id===t.projId;}); return p&&p.nombre?p.nombre:''; }
+function _taskNotasText(t){
+  if(!t.notas) return '';
+  if(Array.isArray(t.notas)) return t.notas.map(function(n){return typeof n==='string'?n:(n&&n.texto?n.texto:'');}).filter(Boolean).join(' | ');
+  return String(t.notas);
+}
+function _focoBadge(t){ return (t&&t.focoClaude)?'<span title="Marcada para recordar con Claude" style="margin-right:3px">🎯</span>':''; }
+function _claudeBtnHtml(id,on){
+  return '<button onclick="mandarClaude('+id+')" title="'+(on?'Quitar la marca 🎯':'Marcar 🎯 y abrir un correo recordatorio')+'" style="font-size:9px;padding:1px 6px;border:.5px solid '+(on?'#BA7517':'#bfd1e5')+';border-radius:4px;background:'+(on?'#fdf3e2':'#fff')+';cursor:pointer;font-family:Arial;color:'+(on?'#BA7517':'#a8a8a8')+';font-weight:700">🎯 Mandar a Claude</button>';
+}
+function _focoRerender(){
+  if(typeof renderConsultores==='function')renderConsultores();
+  if(typeof renderEquipo==='function')renderEquipo();
+  if(typeof renderPendientes==='function')renderPendientes();
+  if(typeof renderGerencia==='function')renderGerencia();
+  if(typeof renderSeg==='function')renderSeg();
+  if(typeof renderInternos==='function')renderInternos();
+}
+function mandarClaude(id){
+  var t=tasks.find(function(x){return String(x.id)===String(id);});if(!t)return;
+  var turningOn=!t.focoClaude;
+  t.focoClaude=turningOn;
+  sv(K.tasks,tasks);
+  if(turningOn){
+    // El destinatario se toma de la sesión iniciada (no se guarda en el código)
+    var to=(typeof auth!=='undefined'&&auth&&auth.currentUser&&auth.currentUser.email)?auth.currentUser.email:'';
+    var corto=String(t.texto||'').replace(/\s+/g,' ').trim(); if(corto.length>50)corto=corto.slice(0,50)+'…';
+    var comp=t.fechaCompromiso||'';
+    var subject='RECORDAR: '+corto+(t.asignado?' — '+t.asignado:'')+(comp?' — '+comp:'');
+    var L=[];
+    L.push('Tarea: '+(t.texto||''));
+    L.push('Proyecto: '+_taskProjName(t));
+    L.push('Asignado a: '+(t.asignado||''));
+    if(t.verConPersona) L.push('Ver con: '+t.verConPersona);
+    L.push('Fecha pedido: '+(t.fechaPedido||''));
+    if(t.fechaCompromiso) L.push('Fecha compromiso: '+t.fechaCompromiso);
+    L.push('Urgente: '+(t.urgente?'Sí':'No'));
+    L.push('Bloqueante: '+(t.bloqueante?'Sí':'No'));
+    var nt=_taskNotasText(t); if(nt) L.push('Notas: '+nt);
+    var mailto='mailto:'+to+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(L.join('\r\n'));
+    try{ window.location.href=mailto; }catch(e){ var a=document.createElement('a');a.href=mailto;document.body.appendChild(a);a.click();document.body.removeChild(a); }
+  }
+  _focoRerender();
+}
 function openAddComment(pidArg){
   const pid=(pidArg!=null&&!isNaN(pidArg))?parseInt(pidArg):parseInt(document.getElementById('seg-sel').value);
   const _pName=(projects.find(x=>x.id===pid)||{}).nombre||'';
@@ -4868,7 +4913,7 @@ function exportRetro(nombre){
     return`<div style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-bottom:.5px solid #eef2f6">
       <div style="font-size:11px;font-weight:700;color:#a8a8a8;min-width:18px;padding-top:1px">${i+1}.</div>
       <div style="flex:1">
-        <div style="font-size:12px;color:#1A1A2E;line-height:1.4;margin-bottom:4px">${t.urgente?`<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:9px;font-weight:700;margin-right:4px">🔥 URGENTE</span>`:''}${t.texto}</div>
+        <div style="font-size:12px;color:#1A1A2E;line-height:1.4;margin-bottom:4px">${t.urgente?`<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:9px;font-weight:700;margin-right:4px">🔥 URGENTE</span>`:''}${_focoBadge(t)}${t.texto}</div>
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
           ${proj?`<span style="font-size:9px;font-weight:700;color:#254467;background:#e0eaf2;border-radius:4px;padding:1px 6px">${proj.nombre}</span>`:''}
           ${proj?`<span style="font-size:9px;font-weight:700;color:${semColor(s.cls)}">${semLabel(s.cls)}</span>`:''}
@@ -9044,7 +9089,7 @@ function exportRetroConsultor(nombre){
     return`<div style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-bottom:.5px solid #eef2f6">
       <div style="font-size:11px;font-weight:700;color:#a8a8a8;min-width:18px;padding-top:1px">${i+1}.</div>
       <div style="flex:1">
-        <div style="font-size:12px;color:#1A1A2E;line-height:1.4;margin-bottom:4px">${t.urgente?`<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:9px;font-weight:700;margin-right:4px">🔥 URGENTE</span>`:''}${t.texto}</div>
+        <div style="font-size:12px;color:#1A1A2E;line-height:1.4;margin-bottom:4px">${t.urgente?`<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:9px;font-weight:700;margin-right:4px">🔥 URGENTE</span>`:''}${_focoBadge(t)}${t.texto}</div>
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
           ${proj?`<span style="font-size:9px;font-weight:700;color:#254467;background:#e0eaf2;border-radius:4px;padding:1px 6px">${proj.nombre}</span>`:''}
           ${proj?`<span style="font-size:9px;font-weight:700;color:${semColor(s.cls)}">${semLbl(s.cls)}</span>`:''}
@@ -9346,12 +9391,13 @@ function renderConsultores(){
         +' style="'+st+'">'
         +'<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:3px">'
         +'<input type="checkbox" onchange="toggleTask('+t.id+',this.checked)" style="margin-top:2px;flex-shrink:0;cursor:pointer">'
-        +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4;flex:1;word-break:break-word">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+String(t.texto||'').replace(/</g,'&lt;')+'</div>'
+        +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4;flex:1;word-break:break-word">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+_focoBadge(t)+String(t.texto||'').replace(/</g,'&lt;')+'</div>'
         +'</div>'
         +'<div style="display:flex;gap:5px;align-items:center;font-size:10px;flex-wrap:wrap;margin-left:18px">'
         +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+proj.nombre.substring(0,22)+(proj.archivado?' <span style="font-weight:400;border:.5px solid #ccc;border-radius:3px;padding:0 3px">arch</span>':'')+'</span>':'')
         +(t.fechaCompromiso?'<span style="color:'+dc+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':soon?' ⚠':'')+'</span>':'')
         +'<button onclick="toggleTaskUrgente('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700" title="Marcar urgente">🔥</button>'
+        +_claudeBtnHtml(t.id,t.focoClaude)
         +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
         +'<button onclick="openEditTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
         +'<button onclick="archiveTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#a8a8a8" title="Archivar — visible en Seguimiento > Ver archivados">Arch.</button>'
@@ -11828,12 +11874,13 @@ function renderGerencia(){
       html+='<div data-task="'+t.id+'" '+(drag?'draggable="true" ondragstart="gerTaskDragStart(event,'+t.id+')" ondragover="event.preventDefault()" ondrop="gerTaskDragDrop(event,'+t.id+')"':'')+' style="'+st2+'">'
         +'<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:3px">'
         +'<input type="checkbox" onchange="toggleTask('+t.id+',this.checked)" style="margin-top:2px;flex-shrink:0;cursor:pointer">'
-        +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4;flex:1">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+t.texto+'</div>'
+        +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4;flex:1">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+_focoBadge(t)+t.texto+'</div>'
         +'</div>'
         +'<div style="display:flex;gap:5px;align-items:center;font-size:10px;flex-wrap:wrap;margin-left:18px">'
         +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+proj.nombre.substring(0,22)+(proj.archivado?' <span style="font-weight:400;border:.5px solid #ccc;border-radius:3px;padding:0 3px">arch</span>':'')+'</span>':'')
         +(t.fechaCompromiso?'<span style="color:'+dc+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':soon?' ⚠':'')+'</span>':'')
         +'<button onclick="toggleTaskUrgente('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700" title="Marcar urgente">🔥</button>'
+        +_claudeBtnHtml(t.id,t.focoClaude)
         +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
         +'<button onclick="openEditTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
         +'<button onclick="archiveTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#a8a8a8" title="Archivar">Arch.</button>'
@@ -11863,7 +11910,7 @@ function renderGerencia(){
         html+='<div draggable="true" ondragstart="gerGenDragStart(event,'+t.id+')" ondragover="event.preventDefault()" ondrop="gerGenDragDrop(event,'+t.id+')" style="padding:7px 12px;border-bottom:.5px solid #e8eef4;border-left:3px solid '+(ov?'#e65a27':'#6990ab')+';cursor:grab;background:'+(ov?'#fff8f6':'#fff')+'">'
           +'<div style="display:flex;align-items:flex-start;gap:6px">'
           +'<input type="checkbox" onchange="doneGerGenTask('+t.id+')" style="margin-top:2px;flex-shrink:0;cursor:pointer">'
-          +'<div style="flex:1"><div style="font-size:11px;color:#1A1A2E;line-height:1.4;margin-bottom:2px">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+t.texto+'</div>'
+          +'<div style="flex:1"><div style="font-size:11px;color:#1A1A2E;line-height:1.4;margin-bottom:2px">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+_focoBadge(t)+t.texto+'</div>'
           +(t.fechaCompromiso?'<div style="font-size:10px;font-weight:700;color:'+(ov?'#e65a27':'#67727a')+'">'+fmtDY(t.fechaCompromiso)+'</div>':'')
           +((t.revTaller||t.gerDesarrollo)?'<div style="margin-top:3px">'
             +(t.revTaller?'<span style="font-size:8px;font-weight:700;background:#fff4e5;color:#854f0b;border:.5px solid #f0c98a;border-radius:4px;padding:1px 6px;margin-right:3px">🔧 '+(t.revTallerCon||'taller/consultor')+'</span>':'')
@@ -11871,6 +11918,7 @@ function renderGerencia(){
             +'</div>':'')
           +'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">'
             +'<button onclick="toggleTaskUrgente('+t.id+')" title="Marcar urgente" style="font-size:9px;padding:2px 7px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700">🔥</button>'
+            +_claudeBtnHtml(t.id,t.focoClaude)
             +'<button onclick="openEditTask('+t.id+')" style="font-size:9px;padding:2px 7px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">Editar</button>'
             +'<button onclick="toggleRevTaller('+t.id+')" style="font-size:9px;padding:2px 7px;border:.5px solid '+(t.revTaller?'#f0c98a':'#bfd1e5')+';border-radius:4px;background:'+(t.revTaller?'#fff4e5':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.revTaller?'#854f0b':'#67727a')+'">🔧 Taller</button>'
             +'<button onclick="toggleGerDesarrollo('+t.id+')" style="font-size:9px;padding:2px 7px;border:.5px solid '+(t.gerDesarrollo?'#b9c9ee':'#bfd1e5')+';border-radius:4px;background:'+(t.gerDesarrollo?'#eef3ff':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.gerDesarrollo?'#254a8b':'#67727a')+'">📌 Desarrollo</button>'
@@ -11918,11 +11966,12 @@ function renderGerencia(){
             var pr=allProjs.find(function(x){return x.id===t.projId;});
             var ov=t.fechaCompromiso&&t.fechaCompromiso<todayStr;
             html+='<div style="padding:7px 12px;border-bottom:.5px solid #e8eef4">'
-              +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+String(t.texto||'').replace(/</g,'&lt;')+'</div>'
+              +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+_focoBadge(t)+String(t.texto||'').replace(/</g,'&lt;')+'</div>'
               +'<div style="font-size:9px;color:#67727a;margin-top:2px">'+(pr?String(pr.nombre).replace(/</g,'&lt;')+' · ':'')+(t.asignado?'pedido a '+String(t.asignado).replace(/</g,'&lt;'):'')+(t.fechaCompromiso?' · <span style="color:'+(ov?'#e65a27':'#67727a')+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':'')+'</span>':'')+'</div>'
               +((t.notas&&t.notas.length)?'<div style="margin-top:4px;display:flex;flex-direction:column;gap:2px">'+t.notas.map(function(n){return '<div style="background:#f0f5fa;border-left:2px solid #6990ab;border-radius:4px;padding:3px 7px;font-size:10px;color:#4C1D95"><span style="color:#a8a8a8;font-size:9px;margin-right:5px">'+(n.fecha?fmtD(n.fecha):'')+'</span>'+String(n.texto||'').replace(/</g,'&lt;')+'</div>';}).join('')+'</div>':'')
               +'<div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">'
               +'<button onclick="toggleTaskUrgente('+t.id+')" title="Marcar urgente" style="font-size:9px;padding:1px 7px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700">🔥</button>'
+              +_claudeBtnHtml(t.id,t.focoClaude)
               +'<button onclick="openTaskNota('+t.id+')" title="Agregar nota / respuesta" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">📝 + Nota</button>'
               +'<button onclick="openTareaDesdeVerCon('+t.id+')" title="Crear tarea de seguimiento (tú eliges si la asignas a alguien)" style="font-size:9px;padding:1px 7px;border:.5px solid #cdebd6;border-radius:4px;background:#f1faf4;cursor:pointer;font-family:Arial;color:#3B6D11;font-weight:700">➕ Tarea</button>'
               +'<button onclick="openEditTask('+t.id+')" title="Editar tarea" style="font-size:9px;padding:1px 7px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏ Editar</button>'
@@ -12300,12 +12349,13 @@ function renderEquipoDetalle(allProjs){
         +(function(){var st='padding:7px 12px;border-bottom:.5px solid #e8eef4;background:'+(ov?'#fff8f6':'#fff')+';cursor:grab'+(tIdx>=10?';display:none':'');return' style="'+st+'">';})()
         +'<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:3px">'
         +'<input type="checkbox" onchange="toggleTask('+t.id+',this.checked)" style="margin-top:2px;flex-shrink:0;cursor:pointer">'
-        +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4;flex:1">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+t.texto+'</div>'
+        +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4;flex:1">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+_focoBadge(t)+t.texto+'</div>'
         +'</div>'
         +'<div style="display:flex;gap:5px;align-items:center;font-size:10px;flex-wrap:wrap;margin-left:18px">'
         +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+proj.nombre.substring(0,22)+(proj.archivado?' <span style="font-weight:400;border:.5px solid #ccc;border-radius:3px;padding:0 3px">arch</span>':'')+'</span>':'')
         +(t.fechaCompromiso?'<span style="color:'+dc+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':soon?' ⚠':'')+'</span>':'')
         +'<button onclick="toggleTaskUrgente('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700" title="Marcar urgente">🔥</button>'
+        +_claudeBtnHtml(t.id,t.focoClaude)
         +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
         +'<button onclick="openEditTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
         +'<button onclick="archiveTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#a8a8a8" title="Archivar — visible en Seguimiento > Ver archivados">Arch.</button>'
@@ -12929,12 +12979,13 @@ function abrirSeguimientoProyecto(projId){
             <div style="display:flex;gap:7px;align-items:flex-start">
               <input type="checkbox" ${item.done?'checked':''} onchange="toggleTask(${item.id},this.checked);setTimeout(()=>abrirSeguimientoProyecto(${projId}),100)" style="width:14px;height:14px;margin-top:2px;cursor:pointer;accent-color:#254467;flex-shrink:0">
               <div style="flex:1">
-                <div class="feed-text">${item.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':''}<strong>${item.texto}</strong></div>
+                <div class="feed-text">${item.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':''}${_focoBadge(item)}<strong>${item.texto}</strong></div>
                 <div class="feed-foot" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:4px">
                   ${item.fechaCompromiso?`<span class="badge ${ov?'b-crit':'b-blue'}" style="font-size:9px">Comp: ${fmtD(item.fechaCompromiso)}</span>`:''}
                   ${ov?'<span style="font-size:9px;font-weight:700;color:#e65a27">VENCIDA</span>':''}
                   ${item.bloqueante?'<span class="badge b-crit" style="font-size:9px">Bloqueante</span>':''}
                   <button onclick="segUrgTask(${item.id},${projId})" style="${_bbtn};border:.5px solid ${item.urgente?'#e65a27':'#bfd1e5'};color:${item.urgente?'#e65a27':'#a8a8a8'};font-weight:700" title="Marcar urgente">🔥</button>
+                  ${_claudeBtnHtml(item.id,item.focoClaude)}
                   <button onclick="segNoteTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #bfd1e5;color:#67727a">+ Nota</button>
                   <button onclick="segEditTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #6990ab;color:#6990ab">✏ Editar</button>
                   <button onclick="segArchTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #bfd1e5;color:#a8a8a8" title="Archivar">Arch.</button>
