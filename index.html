@@ -12011,11 +12011,12 @@ function renderGerencia(){
         var ov=t.fechaCompromiso&&t.fechaCompromiso<todayStr;
         html+='<div style="padding:8px 14px;border-top:.5px solid #eef2f6;display:flex;align-items:flex-start;gap:10px">'
           +'<div style="flex:1;min-width:0">'
-          +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+String(t.texto||'').replace(/</g,'&lt;')+'</div>'
+          +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4">'+(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')+_focoBadge(t)+String(t.texto||'').replace(/</g,'&lt;')+'</div>'
           +'<div style="font-size:9px;color:#67727a;margin-top:2px">'+(pr?String(pr.nombre).replace(/</g,'&lt;')+(pr.archivado?' (arch)':'')+' · ':'')+(t.fechaCompromiso?'<span style="color:'+(ov?'#e65a27':'#67727a')+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':'')+'</span>':'sin fecha')+'</div>'
           +'</div>'
           +'<div style="display:flex;gap:5px;flex-shrink:0">'
           +'<button onclick="openEditTask('+t.id+')" title="Editar tarea" style="font-size:9px;padding:3px 8px;border:.5px solid #6990ab;border-radius:5px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏ Editar</button>'
+          +_claudeBtnHtml(t.id,t.focoClaude)
           +'<button onclick="toggleRevTaller('+t.id+')" title="Ya lo revisé / quitar de la lista" style="font-size:9px;padding:3px 8px;border:.5px solid #cfe3c4;border-radius:5px;background:#fff;cursor:pointer;font-family:Arial;color:#639922;font-weight:700">✓ Ya lo revisé</button>'
           +'</div>'
           +'</div>';
@@ -12061,6 +12062,7 @@ function gerRenderSearch(){
       h+='<div style="padding:8px 14px;border-top:.5px solid #eef2f6'+(dim?';opacity:.7':'')+'">'
         +'<div style="font-size:11px;color:#1A1A2E;line-height:1.4'+(t.done?';text-decoration:line-through':'')+'">'
         +(t.urgente?'<span style="background:#fdecea;color:#e65a27;border-radius:4px;padding:0 5px;font-size:8px;font-weight:700;margin-right:4px">🔥 URGENTE</span>':'')
+        +_focoBadge(t)
         +String(t.texto||'').replace(/</g,'&lt;')+'</div>'
         +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px">'
         +(pr?'<span style="font-size:9px;font-weight:700;color:'+(pr.archivado?'#a8a8a8':'#254467')+'">'+String(pr.nombre).replace(/</g,'&lt;')+'</span>':'<span style="font-size:9px;color:#a8a8a8">Sin proyecto</span>')
