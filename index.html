@@ -3885,6 +3885,7 @@ function _gerCardCol1(t,allProjs){
     +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
     +'<button onclick="openEditTask('+t.id+')" title="Editar" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
     +'<button onclick="toggleRevTaller('+t.id+')" title="Revisar con taller / consultor" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.revTaller?'#f0c98a':'#bfd1e5')+';border-radius:4px;background:'+(t.revTaller?'#fff4e5':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.revTaller?'#854f0b':'#67727a')+'">🔧</button>'
+    +'<button onclick="agregarVerCon('+t.id+')" title="Verlo con alguien (pasa a Ver con)" style="font-size:9px;padding:1px 6px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">👀 Ver con</button>'
     +'<button onclick="mandarSeguimiento('+t.id+')" title="Ya la accioné: pasar a En seguimiento (esperando resolución)" style="font-size:9px;padding:1px 6px;border:.5px solid #c7b8e6;border-radius:4px;background:#f5f0fc;cursor:pointer;font-family:Arial;color:#5B21B6;font-weight:700">⏳ Seguimiento</button>'
     +'<button onclick="archiveTask('+t.id+')" title="Archivar" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#a8a8a8">Arch.</button>'
     +'</div>'
@@ -3908,6 +3909,7 @@ function _gerCardSeg(t,allProjs){
     +_claudeBtnHtml(t.id,t.focoClaude)
     +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
     +'<button onclick="editarSeguimientoNota('+t.id+')" title="Editar qué/quién esperas" style="font-size:9px;padding:1px 6px;border:.5px solid #c7b8e6;border-radius:4px;background:#f5f0fc;cursor:pointer;font-family:Arial;color:#5B21B6">⏳ Editar espera</button>'
+    +'<button onclick="agregarVerCon('+t.id+')" title="Verlo otra vez con alguien (pasa a Ver con)" style="font-size:9px;padding:1px 6px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">👀 Ver con</button>'
     +'<button onclick="regresarDeSeguimiento('+t.id+')" title="Regresar a Mis tareas y pendientes" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">↩ Regresar</button>'
     +'</div>'
     +(t.notas&&t.notas.length?'<div style="margin-left:18px;margin-top:3px">'+t.notas.slice(-1).map(function(n){return'<div style="font-size:10px;color:#67727a;background:#f8fafc;border-radius:4px;padding:2px 6px;margin-top:2px">'+(n.fecha?n.fecha+' · ':'')+String(n.texto||'').replace(/</g,'&lt;')+'</div>';}).join('')+'</div>':'')
@@ -3934,6 +3936,19 @@ function regresarDeSeguimiento(id){
   t.enSeguimiento=false;
   // Si venía de "Ver con", regresa también a esa columna
   if(t._verConPrev){ t.verConPersona=t._verConPrev; delete t._verConPrev; }
+  sv(K.tasks,tasks); renderGerencia();
+}
+// Mandar / agregar a "Ver con" (para verlo de nuevo con alguien). Sale de seguimiento y salta arriba de su lista.
+function agregarVerCon(id){
+  var t=tasks.find(function(x){return String(x.id)===String(id);});if(!t)return;
+  var actual=t.verConPersona||'';
+  var nombre=prompt('¿Con quién lo quieres ver? (puedes poner varios separados por coma)', actual);
+  if(nombre===null) return;
+  nombre=String(nombre).trim();
+  if(!nombre) return;
+  t.verConPersona=nombre;
+  t.verConAt=Date.now(); // para que aparezca arriba en su lista de Ver con
+  if(t.enSeguimiento){ t.enSeguimiento=false; delete t._verConPrev; }
   sv(K.tasks,tasks); renderGerencia();
 }
 // ── "Mandar a Claude": marca la tarea con 🎯 y abre un correo recordatorio ──
@@ -12039,7 +12054,7 @@ function renderGerencia(){
       var byPerVC={};
       verConAll.forEach(function(t){String(t.verConPersona).split(',').forEach(function(nm){nm=nm.trim();if(!nm)return;(byPerVC[nm]=byPerVC[nm]||[]).push(t);});});
       Object.keys(byPerVC).sort(function(a,b){return a.localeCompare(b);}).forEach(function(nm){
-        var items=byPerVC[nm].sort(function(a,b){return (a.fechaCompromiso||'z').localeCompare(b.fechaCompromiso||'z');});
+        var items=byPerVC[nm].sort(function(a,b){var ta=a.verConAt||0,tb=b.verConAt||0; if(ta!==tb)return tb-ta; return (a.fechaCompromiso||'z').localeCompare(b.fechaCompromiso||'z');});
         html+='<div style="padding:5px 12px;border-bottom:.5px solid #eef2f6;font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.04em;background:#f5f7fa">'+String(nm).replace(/</g,'&lt;')+' <span style="color:#a8a8a8;font-weight:400">· '+items.length+'</span></div>';
         items.forEach(function(t){
           var pr=allProjs.find(function(x){return x.id===t.projId;});
@@ -12053,6 +12068,7 @@ function renderGerencia(){
             +_claudeBtnHtml(t.id,t.focoClaude)
             +'<button onclick="openTaskNota('+t.id+')" title="Agregar nota / respuesta" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">📝 + Nota</button>'
             +'<button onclick="openTareaDesdeVerCon('+t.id+')" title="Crear tarea de seguimiento (tú eliges si la asignas a alguien)" style="font-size:9px;padding:1px 7px;border:.5px solid #cdebd6;border-radius:4px;background:#f1faf4;cursor:pointer;font-family:Arial;color:#3B6D11;font-weight:700">➕ Tarea</button>'
+            +'<button onclick="agregarVerCon('+t.id+')" title="Verlo también con alguien más (lo sube arriba en Ver con)" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">👀 Otra persona</button>'
             +'<button onclick="mandarSeguimiento('+t.id+')" title="Ya lo vi / accioné: pasar a En seguimiento" style="font-size:9px;padding:1px 7px;border:.5px solid #c7b8e6;border-radius:4px;background:#f5f0fc;cursor:pointer;font-family:Arial;color:#5B21B6;font-weight:700">⏳ Seguimiento</button>'
             +'<button onclick="quitarVerCon('+t.id+')" title="Quitar de Ver con" style="font-size:9px;padding:1px 7px;border:.5px solid #cfe3c4;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#639922;font-weight:700">✓ Ya lo vi</button>'
             +'</div>'
