@@ -3829,8 +3829,10 @@ function mandarClaude(id){
     L.push('Urgente: '+(t.urgente?'Sí':'No'));
     L.push('Bloqueante: '+(t.bloqueante?'Sí':'No'));
     var nt=_taskNotasText(t); if(nt) L.push('Notas: '+nt);
-    var mailto='mailto:'+to+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(L.join('\r\n'));
-    try{ window.location.href=mailto; }catch(e){ var a=document.createElement('a');a.href=mailto;document.body.appendChild(a);a.click();document.body.removeChild(a); }
+    var body=L.join('\n');
+    // Abre directamente la ventana de redactar de Gmail en el navegador (no usa Outlook)
+    var gmail='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+    try{ window.open(gmail,'_blank'); }catch(e){ var a=document.createElement('a');a.href=gmail;a.target='_blank';document.body.appendChild(a);a.click();document.body.removeChild(a); }
   }
   _focoRerender();
 }
