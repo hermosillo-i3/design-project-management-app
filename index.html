@@ -786,6 +786,84 @@ function sv(k,v){
   scheduleDriveSync();
 }
 
+// ── Deshacer (Ctrl+Z) ── registra el valor anterior en cada guardado y permite revertir el último cambio
+var __undoStack=[], __undoSnap={}, __undoReady=false;
+function _undoSeed(){
+  try{ __undoSnap={}; var c=window.__ghCache||{}; for(var k in c){ try{__undoSnap[k]=JSON.parse(JSON.stringify(c[k]));}catch(e){__undoSnap[k]=c[k];} } }catch(e){}
+  __undoStack=[];
+}
+(function(){
+  if(window.__svUndoWrapped) return; window.__svUndoWrapped=true;
+  var _origSv=sv;
+  sv=function(k,v){
+    try{
+      if(__undoReady && !window.__undoSuppress){
+        var prev=(k in __undoSnap)?__undoSnap[k]:(window.__ghCache?window.__ghCache[k]:undefined);
+        __undoStack.push({k:k,prev:prev});
+        if(__undoStack.length>50)__undoStack.shift();
+      }
+    }catch(e){}
+    var r=_origSv(k,v);
+    try{ __undoSnap[k]=JSON.parse(JSON.stringify(v)); }catch(e){ __undoSnap[k]=v; }
+    _undoUpdateBtn();
+    return r;
+  };
+  window.__undoOrigSv=_origSv;
+})();
+function _undoRehydrate(){
+  try{
+    projects=ld(K.proj,defProjects); logItems=ld(K.log,[]); tasks=ld(K.tasks,[]);
+    entregas=ld(K.ent,[]); comments=ld(K.comments,[]); cat=ld(K.cat,defCat); jefes=ld(K.jefes,[]);
+  }catch(e){}
+}
+function _undoRefreshUI(){
+  ['renderAll','renderDashboard','renderProyectos','renderInternos','renderDocs','renderGerencia','renderSeg','renderPendientes','renderConsultores','renderEquipo','renderEquipoCarga','renderCotizaciones'].forEach(function(fn){ try{ if(typeof window[fn]==='function') window[fn](); }catch(e){} });
+}
+function deshacer(){
+  if(!__undoStack.length){ _undoToast('Nada que deshacer'); return; }
+  var last=__undoStack.pop();
+  window.__undoSuppress=true;
+  try{
+    (window.__undoOrigSv||sv)(last.k,last.prev);
+    try{__undoSnap[last.k]=JSON.parse(JSON.stringify(last.prev));}catch(e){__undoSnap[last.k]=last.prev;}
+    _undoRehydrate();
+  }finally{ window.__undoSuppress=false; }
+  _undoRefreshUI();
+  _undoUpdateBtn();
+  _undoToast('↩ Deshecho');
+}
+function _undoToast(msg){
+  var d=document.getElementById('__undoToast');
+  if(!d){ d=document.createElement('div'); d.id='__undoToast'; d.style.cssText='position:fixed;left:16px;bottom:64px;z-index:99999;background:#254467;color:#fff;font-family:Arial;font-size:12px;padding:8px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .2s;pointer-events:none'; document.body.appendChild(d); }
+  d.textContent=msg; d.style.opacity='1';
+  clearTimeout(window.__undoToastT); window.__undoToastT=setTimeout(function(){ try{d.style.opacity='0';}catch(e){} },1600);
+}
+function _undoUpdateBtn(){
+  var b=document.getElementById('__undoBtn'); if(!b) return;
+  var n=__undoStack.length;
+  b.style.opacity=n?'1':'.45';
+  b.style.cursor=n?'pointer':'default';
+}
+function _undoEnsureBtn(){
+  if(document.getElementById('__undoBtn')) return;
+  var b=document.createElement('button'); b.id='__undoBtn'; b.type='button';
+  b.title='Deshacer el último cambio (Ctrl+Z)'; b.textContent='↩ Deshacer';
+  b.onclick=deshacer;
+  b.className='no-print';
+  b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:99999;background:#fff;color:#254467;border:.5px solid #bfd1e5;border-radius:8px;font-family:Arial;font-size:12px;font-weight:700;padding:8px 14px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.14)';
+  document.body.appendChild(b); _undoUpdateBtn();
+}
+window.addEventListener('gh-ready', function(){
+  setTimeout(function(){ _undoSeed(); __undoReady=true; _undoEnsureBtn(); }, 1200);
+});
+document.addEventListener('keydown', function(e){
+  if((e.ctrlKey||e.metaKey) && !e.shiftKey && !e.altKey && (e.key==='z'||e.key==='Z')){
+    var ae=document.activeElement, tag=ae?String(ae.tagName||'').toLowerCase():'';
+    if(tag==='input'||tag==='textarea'||(ae&&ae.isContentEditable)) return; // respeta el deshacer normal al escribir
+    e.preventDefault(); deshacer();
+  }
+});
+
 // ── Drive sync ────────────────────────────────────────────────
 function scheduleDriveSync(){
   if(syncTimeout)clearTimeout(syncTimeout);
@@ -3840,6 +3918,8 @@ function mandarSeguimiento(id){
   var nota=prompt('¿Qué o a quién estás esperando para resolver esto? (puedes dejarlo vacío)', t.enSegNota||'');
   if(nota===null) return;
   t.enSeguimiento=true; t.enSegNota=String(nota||'').trim(); t.enSegFecha=todayStr;
+  // Si venía de "Ver con", se quita de ahí (queda en una u otra columna)
+  if(t.verConPersona){ t._verConPrev=t.verConPersona; t.verConPersona=''; }
   sv(K.tasks,tasks); renderGerencia();
 }
 function editarSeguimientoNota(id){
@@ -3852,6 +3932,8 @@ function editarSeguimientoNota(id){
 function regresarDeSeguimiento(id){
   var t=tasks.find(function(x){return String(x.id)===String(id);});if(!t)return;
   t.enSeguimiento=false;
+  // Si venía de "Ver con", regresa también a esa columna
+  if(t._verConPrev){ t.verConPersona=t._verConPrev; delete t._verConPrev; }
   sv(K.tasks,tasks); renderGerencia();
 }
 // ── "Mandar a Claude": marca la tarea con 🎯 y abre un correo recordatorio ──
@@ -11950,7 +12032,7 @@ function renderGerencia(){
     html+='</div>';
 
     // COL 2 — 👀 Ver con
-    var verConAll=tasks.filter(function(t){return t.verConPersona&&!t.done&&!t.archivado;});
+    var verConAll=tasks.filter(function(t){return t.verConPersona&&!t.done&&!t.archivado&&!t.enSeguimiento;});
     html+='<div style="border-right:.5px solid #bfd1e5">'
       +'<div style="padding:7px 12px;border-bottom:.5px solid #bfd1e5;font-size:9px;font-weight:700;color:#67727a;text-transform:uppercase;letter-spacing:.06em">👀 Ver con'+(verConAll.length?' <span style="font-weight:400;color:#a8a8a8">('+verConAll.length+')</span>':'')+'</div>';
     if(verConAll.length){
