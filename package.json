@@ -2,6 +2,10 @@
   "name": "design-project-management-app",
   "private": true,
   "scripts": {
-    "build:firebase": "node scripts/generate-firebase-config.mjs"
+    "build:firebase": "node scripts/generate-firebase-config.mjs",
+    "dev": "cp index.html .local/index.html && node scripts/generate-firebase-config.mjs --index .local/index.html && npx serve .local"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
   }
 }

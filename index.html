@@ -553,7 +553,7 @@ const IS_QAS = location.pathname.includes('/qas/');
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js';
 
 /* ENV_FIREBASE_START */
 const FIREBASE_PROD = {
@@ -644,24 +644,266 @@ function migrateFromLocalStorage() {
   }
 }
 
+// ── Firestore por colecciones ──────────────────────────────────
+// Las listas grandes se guardan como un documento por elemento; el resto de
+// llaves de __ghCache como un documento por llave en "kv". state/main ya no se
+// escribe: solo se consulta para detectar bases sin migrar.
+// Las funciones de ids y codificación deben coincidir con scripts/migrate-to-collections.mjs.
+const LIST_COLLECTIONS = {
+  gh4_proj: 'projects',
+  gh4_log: 'logs',
+  gh4_tasks: 'tasks',
+  gh4_ent: 'entregas',
+  gh4_comments: 'comments',
+  gh4_cot: 'cotizaciones'
+};
+const KV_COLLECTION = 'kv';
+const META_COLLECTION = 'meta';
+const SCHEMA_DOC = 'schema';
+const MAX_DOC_BYTES = 1000000;
+const BATCH_LIMIT = 450;
+
+let ghLoaded = false;
+let ghSchemaWritten = false;
+let ghWritten = { lists: {}, orders: {}, kv: {} };
+
+function cleanValue(v) {
+  if (v === undefined) return null;
+  return JSON.parse(JSON.stringify(v));
+}
+
+function stableStringify(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(stableStringify).join(',') + ']';
+  return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stableStringify(v[k])).join(',') + '}';
+}
+
+function needsJsonEncoding(v, insideArray = false, depth = 0) {
+  if (v === null || typeof v !== 'object') return false;
+  if (depth > 18) return true;
+  if (Array.isArray(v)) {
+    if (insideArray) return true;
+    return v.some(x => needsJsonEncoding(x, true, depth + 1));
+  }
+  return Object.keys(v).some(k => k === '' || needsJsonEncoding(v[k], false, depth + 1));
+}
+
+function itemDocIds(list) {
+  const seen = {};
+  return list.map((item, i) => {
+    const hasId = item && typeof item === 'object' && item.id != null && String(item.id).trim() !== '';
+    let base = hasId ? String(item.id).trim().replace(/\//g, '_') : 'noid_' + i;
+    if (base === '.' || base === '..' || /^__.*__$/.test(base)) base = 'id_' + base;
+    seen[base] = (seen[base] || 0) + 1;
+    return seen[base] === 1 ? base : base + '__dup' + (seen[base] - 1);
+  });
+}
+
+function kvDocId(key) {
+  const id = encodeURIComponent(key);
+  return (id === '.' || id === '..' || /^__.*__$/.test(id)) ? 'k_' + id : id;
+}
+
+function itemToDoc(item) {
+  const c = cleanValue(item);
+  if (needsJsonEncoding(c)) return { __json: JSON.stringify(c) };
+  if (c && typeof c === 'object' && !Array.isArray(c)) return c;
+  return { __value: c };
+}
+
+function docToItem(data) {
+  if (typeof data.__json === 'string') return JSON.parse(data.__json);
+  if ('__value' in data && Object.keys(data).length === 1) return data.__value;
+  return data;
+}
+
+function kvToDoc(key, value) {
+  const c = cleanValue(value);
+  if (needsJsonEncoding(c)) return { k: key, json: JSON.stringify(c) };
+  return { k: key, v: c };
+}
+
+function docToKv(data) {
+  if (typeof data.json === 'string') return JSON.parse(data.json);
+  return data.v === undefined ? null : data.v;
+}
+
+function byteSize(str) {
+  return new TextEncoder().encode(str).length;
+}
+
+function showSaveError(msg) {
+  let el = document.getElementById('gh-save-error');
+  if (!msg) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'gh-save-error';
+    el.className = 'no-print';
+    el.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99999;max-width:360px;background:#a32d2d;color:#fff;font-family:Arial;font-size:12px;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+}
+
+function collectListOps(key, coll, list, ops, after, oversized) {
+  const prev = ghWritten.lists[key] || {};
+  const ids = itemDocIds(list);
+  const next = {};
+  ids.forEach((id, i) => {
+    const data = itemToDoc(list[i]);
+    const json = stableStringify(data);
+    if (prev[id] === json) { next[id] = json; return; }
+    if (byteSize(json) > MAX_DOC_BYTES) {
+      oversized.push(coll + '/' + id);
+      if (id in prev) next[id] = prev[id];
+      return;
+    }
+    next[id] = json;
+    ops.push({ ref: doc(db, coll, id), data });
+  });
+  const removed = Object.keys(prev).filter(id => !(id in next));
+  if (ids.length === 0 && removed.length > 5) {
+    console.warn('Firestore: se omitió vaciar ' + coll + ' por completo (' + removed.length + ' documentos).');
+    removed.forEach(id => { next[id] = prev[id]; });
+  } else {
+    removed.forEach(id => ops.push({ ref: doc(db, coll, id), remove: true }));
+  }
+  const order = ids.filter(id => id in next);
+  const orderJson = JSON.stringify(order);
+  if (ghWritten.orders[key] !== orderJson) {
+    ops.push({ ref: doc(db, META_COLLECTION, 'order_' + coll), data: { ids: order } });
+  }
+  after.push(() => { ghWritten.lists[key] = next; ghWritten.orders[key] = orderJson; });
+}
+
+function collectKvOp(key, value, ops, after, oversized) {
+  const data = kvToDoc(key, value);
+  const json = stableStringify(data);
+  if (ghWritten.kv[key] === json) return;
+  if (byteSize(json) > MAX_DOC_BYTES) { oversized.push(KV_COLLECTION + '/' + key); return; }
+  ops.push({ ref: doc(db, KV_COLLECTION, kvDocId(key)), data });
+  after.push(() => { ghWritten.kv[key] = json; });
+}
+
+async function commitOps(ops) {
+  for (let i = 0; i < ops.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    ops.slice(i, i + BATCH_LIMIT).forEach(op => {
+      if (op.remove) batch.delete(op.ref);
+      else batch.set(op.ref, op.data);
+    });
+    await batch.commit();
+  }
+}
+
+async function saveChangesToFirestore() {
+  const cache = window.__ghCache || {};
+  const ops = [];
+  const after = [];
+  const oversized = [];
+  Object.keys(cache).forEach(key => {
+    const value = cache[key];
+    if (value === undefined) return;
+    const coll = LIST_COLLECTIONS[key];
+    if (coll) {
+      if (Array.isArray(value)) collectListOps(key, coll, value, ops, after, oversized);
+      else console.warn('Firestore: ' + key + ' no es una lista, no se guardó.');
+      return;
+    }
+    collectKvOp(key, value, ops, after, oversized);
+  });
+  if (ops.length && !ghSchemaWritten) {
+    ops.push({ ref: doc(db, META_COLLECTION, SCHEMA_DOC), data: { version: 2, source: 'app', createdAt: new Date().toISOString() } });
+    after.push(() => { ghSchemaWritten = true; });
+  }
+  if (ops.length) {
+    await commitOps(ops);
+    after.forEach(fn => fn());
+  }
+  if (oversized.length) {
+    console.error('Firestore: documentos demasiado grandes, no se guardaron:', oversized);
+    showSaveError('⚠️ Algunos datos son demasiado grandes y no se guardaron (' + oversized.join(', ') + '). Avisa al administrador.');
+  } else {
+    showSaveError('');
+  }
+}
+
 let saveTimer = null;
+let saveRunning = false;
+let savePending = false;
 function scheduleFirestoreSave() {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
+    if (!ghLoaded || !auth.currentUser) return;
+    if (saveRunning) { savePending = true; return; }
+    saveRunning = true;
     try {
-      await setDoc(stateRef, window.__ghCache, { merge: true });
+      await saveChangesToFirestore();
     } catch (err) {
       console.error('Firestore save error', err);
+      showSaveError('⚠️ No se pudieron guardar los últimos cambios. No cierres esta pestaña y avisa al administrador.');
+    } finally {
+      saveRunning = false;
+      if (savePending) { savePending = false; scheduleFirestoreSave(); }
     }
   }, 450);
 }
 window.__ghScheduleSave = scheduleFirestoreSave;
 
 async function loadFromFirestore() {
-  const snap = await getDoc(stateRef);
-  if (!snap.exists()) return false;
-  const data = snap.data();
-  Object.keys(data).forEach(k => { window.__ghCache[k] = data[k]; });
+  ghLoaded = false;
+  ghSchemaWritten = false;
+  ghWritten = { lists: {}, orders: {}, kv: {} };
+
+  const schemaSnap = await getDoc(doc(db, META_COLLECTION, SCHEMA_DOC));
+  if (!schemaSnap.exists()) {
+    const legacySnap = await getDoc(stateRef);
+    if (legacySnap.exists()) {
+      throw new Error('la base de datos está pendiente de migrar a la nueva estructura. No se modificó ningún dato. Contacta al administrador.');
+    }
+    ghLoaded = true;
+    return false;
+  }
+  ghSchemaWritten = true;
+
+  const listEntries = Object.entries(LIST_COLLECTIONS);
+  const [metaSnap, kvSnap, ...listSnaps] = await Promise.all([
+    getDocs(collection(db, META_COLLECTION)),
+    getDocs(collection(db, KV_COLLECTION)),
+    ...listEntries.map(([, coll]) => getDocs(collection(db, coll)))
+  ]);
+
+  const orders = {};
+  metaSnap.forEach(d => {
+    if (d.id.startsWith('order_')) orders[d.id.slice(6)] = d.data().ids || [];
+  });
+
+  listEntries.forEach(([key, coll], i) => {
+    const byId = {};
+    const written = {};
+    listSnaps[i].forEach(d => {
+      const data = d.data();
+      byId[d.id] = docToItem(data);
+      written[d.id] = stableStringify(data);
+    });
+    const order = (orders[coll] || []).filter(id => id in byId);
+    const inOrder = new Set(order);
+    const rest = Object.keys(byId)
+      .filter(id => !inOrder.has(id))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    window.__ghCache[key] = order.concat(rest).map(id => byId[id]);
+    ghWritten.lists[key] = written;
+    ghWritten.orders[key] = orders[coll] ? JSON.stringify(orders[coll]) : null;
+  });
+
+  kvSnap.forEach(d => {
+    const data = d.data();
+    if (typeof data.k !== 'string') return;
+    window.__ghCache[data.k] = docToKv(data);
+    ghWritten.kv[data.k] = stableStringify(data);
+  });
+
+  ghLoaded = true;
   return true;
 }
 
