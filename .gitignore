@@ -4,3 +4,9 @@
 
 # Plantilla sí va al repo
 !.env.sample
+
+.local/
+
+# Dependencias y cuentas de servicio de Firebase
+node_modules/
+*service-account*.json
