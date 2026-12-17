@@ -4123,7 +4123,7 @@ function _gerCardCol1(t,allProjs){
     +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+String(proj.nombre).substring(0,22)+(proj.archivado?' (arch)':'')+'</span>':'<span style="font-size:8px;font-weight:700;background:#eef2f6;color:#67727a;border-radius:4px;padding:1px 6px">General</span>')
     +(t.fechaCompromiso?'<span style="color:'+(ov?'#e65a27':'#67727a')+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':'')+'</span>':'')
     +'<button onclick="toggleTaskUrgente('+t.id+')" title="Marcar urgente" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700">🔥</button>'
-    +_claudeBtnHtml(t.id,t.focoClaude)
+    +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
     +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
     +'<button onclick="openEditTask('+t.id+')" title="Editar" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
     +'<button onclick="toggleRevTaller('+t.id+')" title="Revisar con taller / consultor" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.revTaller?'#f0c98a':'#bfd1e5')+';border-radius:4px;background:'+(t.revTaller?'#fff4e5':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.revTaller?'#854f0b':'#67727a')+'">🔧</button>'
@@ -4148,7 +4148,7 @@ function _gerCardSeg(t,allProjs){
     +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+String(proj.nombre).substring(0,22)+'</span>':'')
     +(t.enSegFecha?'<span style="color:#a8a8a8;font-size:9px">desde '+fmtD(t.enSegFecha)+'</span>':'')
     +(t.fechaCompromiso?'<span style="color:'+(ov?'#e65a27':'#67727a')+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':'')+'</span>':'')
-    +_claudeBtnHtml(t.id,t.focoClaude)
+    +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
     +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
     +'<button onclick="editarSeguimientoNota('+t.id+')" title="Editar qué/quién esperas" style="font-size:9px;padding:1px 6px;border:.5px solid #c7b8e6;border-radius:4px;background:#f5f0fc;cursor:pointer;font-family:Arial;color:#5B21B6">⏳ Editar espera</button>'
     +'<button onclick="agregarVerCon('+t.id+')" title="Verlo otra vez con alguien (pasa a Ver con)" style="font-size:9px;padding:1px 6px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">👀 Ver con</button>'
@@ -4192,6 +4192,57 @@ function agregarVerCon(id){
   t.verConAt=Date.now(); // para que aparezca arriba en su lista de Ver con
   if(t.enSeguimiento){ t.enSeguimiento=false; delete t._verConPrev; }
   sv(K.tasks,tasks); renderGerencia();
+}
+// ── Pedir seguimiento por correo (a mí misma, vía Gmail web) ──
+function _esDeMiEquipo(nombre){
+  if(!nombre) return false;
+  var n=String(nombre).trim();
+  if(!n||n==='Diana Gasca'||n==='Carlos de Regules') return false;
+  try{ return !!(typeof cat!=='undefined'&&cat&&Array.isArray(cat.personas)&&cat.personas.some(function(p){return p&&p.nombre===n;})); }catch(e){ return false; }
+}
+function _segNotasTexto(t){
+  if(!t||!Array.isArray(t.notas)||!t.notas.length) return '';
+  return t.notas.map(function(n){ return (n&&n.fecha?n.fecha+' · ':'')+(typeof n==='string'?n:(n&&n.texto?n.texto:'')); }).filter(Boolean).join(' | ');
+}
+function _segBloqueTarea(t){
+  return ['ID: '+t.id,'Persona: '+(t.asignado||''),'Proyecto: '+_taskProjName(t),'Tarea: '+(t.texto||''),'Pedida: '+(t.fechaPedido||''),'Compromiso: '+(t.fechaCompromiso||''),'Notas: '+_segNotasTexto(t)].join('\r\n');
+}
+function _segBadge(t){
+  return (t&&t.segPedidoCount)?'<span title="Veces que pediste seguimiento" style="font-size:8px;font-weight:700;background:#fef3e2;color:#9a5b00;border-radius:4px;padding:1px 5px;margin-left:3px">📧 x'+t.segPedidoCount+'</span>':'';
+}
+function _pedirSegBtnHtml(t){
+  if(!t||!_esDeMiEquipo(t.asignado)) return '';
+  return '<button onclick="pedirSeguimiento('+t.id+')" title="Pedir seguimiento por correo (a ti misma) de esta tarea" style="font-size:9px;padding:1px 6px;border:.5px solid #f0c98a;border-radius:4px;background:#fff8ef;cursor:pointer;font-family:Arial;color:#9a5b00;font-weight:700">📧 Pedir seguimiento</button>'+_segBadge(t);
+}
+function _abrirGmail(subject,body){
+  var to=(typeof auth!=='undefined'&&auth&&auth.currentUser&&auth.currentUser.email)?auth.currentUser.email:'';
+  var url='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  try{ window.open(url,'_blank'); }catch(e){ var a=document.createElement('a');a.href=url;a.target='_blank';document.body.appendChild(a);a.click();document.body.removeChild(a); }
+}
+function _registrarSegPedido(t){
+  if(!Array.isArray(t.notas)) t.notas=[];
+  t.notas.push({fecha:todayStr, texto:'📧 Seguimiento pedido '+fmtD(todayStr)});
+  t.segPedidoCount=(t.segPedidoCount||0)+1;
+}
+function pedirSeguimiento(id){
+  var t=tasks.find(function(x){return String(x.id)===String(id);});if(!t)return;
+  var subject='SEGUIMIENTO: '+(t.asignado||'')+' — '+_taskProjName(t);
+  var body=_segBloqueTarea(t)+'\r\nComentario para Claude: ';
+  _registrarSegPedido(t);
+  sv(K.tasks,tasks);
+  _abrirGmail(subject,body);
+  _focoRerender();
+}
+function pedirSeguimientoDeTodo(nombre){
+  nombre=String(nombre||'').trim(); if(!nombre) return;
+  var abiertas=tasks.filter(function(t){return t.asignado===nombre&&!t.done&&!t.archivado;});
+  if(!abiertas.length){ alert('No hay tareas abiertas de '+nombre+'.'); return; }
+  var subject='SEGUIMIENTO: '+nombre+' — varios pendientes';
+  var body=abiertas.map(function(t){return _segBloqueTarea(t);}).join('\r\n\r\n————————\r\n\r\n')+'\r\n\r\nComentario para Claude: ';
+  abiertas.forEach(function(t){ _registrarSegPedido(t); });
+  sv(K.tasks,tasks);
+  _abrirGmail(subject,body);
+  _focoRerender();
 }
 // ── "Mandar a Claude": marca la tarea con 🎯 y abre un correo recordatorio ──
 function _taskProjName(t){ var p=(projects||[]).find(function(x){return x.id===t.projId;}); return p&&p.nombre?p.nombre:''; }
@@ -4870,6 +4921,7 @@ function renderEquipo(){
         <span style="font-size:10px;color:#a8a8a8">${ult1?'💬 Último 1:1: '+fmtD(ult1):'💬 Sin 1:1'}</span>
         <div style="display:flex;gap:5px">
           <button class="btn btn-sm no-print" style="background:#eef3ff;color:#254a8b;border-color:#b9c9ee;font-weight:700" title="Anotar nota de 1:1 / seguimiento" onclick="openSeguimientoAdd(${persona.id})">📝 Nota</button>
+          <button class="btn btn-sm no-print" style="background:#fff8ef;color:#9a5b00;border-color:#f0c98a;font-weight:700" title="Pedir por correo seguimiento de TODAS sus tareas abiertas" onclick="pedirSeguimientoDeTodo(\`${persona.nombre}\`)">📧 Seguimiento</button>
           <button class="btn btn-sm no-print" onclick="openPersonDetail('${persona.nombre}','${persona.rol}')">Ver detalle</button>
           <button class="btn btn-sm no-print" onclick="openEditPersona(${persona.id})">Editar</button>
           <button class="btn btn-sm no-print" style="background:#6990ab;color:#fff;border-color:#6990ab" title="Retro" onclick="exportRetro(\`${persona.nombre}\`)">📋</button>
@@ -9803,7 +9855,7 @@ function renderConsultores(){
         +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+proj.nombre.substring(0,22)+(proj.archivado?' <span style="font-weight:400;border:.5px solid #ccc;border-radius:3px;padding:0 3px">arch</span>':'')+'</span>':'')
         +(t.fechaCompromiso?'<span style="color:'+dc+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':soon?' ⚠':'')+'</span>':'')
         +'<button onclick="toggleTaskUrgente('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700" title="Marcar urgente">🔥</button>'
-        +_claudeBtnHtml(t.id,t.focoClaude)
+        +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
         +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
         +'<button onclick="openEditTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
         +'<button onclick="archiveTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#a8a8a8" title="Archivar — visible en Seguimiento > Ver archivados">Arch.</button>'
@@ -12307,7 +12359,7 @@ function renderGerencia(){
             +((t.notas&&t.notas.length)?'<div style="margin-top:4px;display:flex;flex-direction:column;gap:2px">'+t.notas.map(function(n){return '<div style="background:#f0f5fa;border-left:2px solid #6990ab;border-radius:4px;padding:3px 7px;font-size:10px;color:#4C1D95"><span style="color:#a8a8a8;font-size:9px;margin-right:5px">'+(n.fecha?fmtD(n.fecha):'')+'</span>'+String(n.texto||'').replace(/</g,'&lt;')+'</div>';}).join('')+'</div>':'')
             +'<div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">'
             +'<button onclick="toggleTaskUrgente('+t.id+')" title="Marcar urgente" style="font-size:9px;padding:1px 7px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700">🔥</button>'
-            +_claudeBtnHtml(t.id,t.focoClaude)
+            +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
             +'<button onclick="openTaskNota('+t.id+')" title="Agregar nota / respuesta" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">📝 + Nota</button>'
             +'<button onclick="openTareaDesdeVerCon('+t.id+')" title="Crear tarea de seguimiento (tú eliges si la asignas a alguien)" style="font-size:9px;padding:1px 7px;border:.5px solid #cdebd6;border-radius:4px;background:#f1faf4;cursor:pointer;font-family:Arial;color:#3B6D11;font-weight:700">➕ Tarea</button>'
             +'<button onclick="agregarVerCon('+t.id+')" title="Verlo también con alguien más (lo sube arriba en Ver con)" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">👀 Otra persona</button>'
@@ -12359,7 +12411,7 @@ function renderGerencia(){
           +'</div>'
           +'<div style="display:flex;gap:5px;flex-shrink:0">'
           +'<button onclick="openEditTask('+t.id+')" title="Editar tarea" style="font-size:9px;padding:3px 8px;border:.5px solid #6990ab;border-radius:5px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏ Editar</button>'
-          +_claudeBtnHtml(t.id,t.focoClaude)
+          +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
           +'<button onclick="toggleRevTaller('+t.id+')" title="Ya lo revisé / quitar de la lista" style="font-size:9px;padding:3px 8px;border:.5px solid #cfe3c4;border-radius:5px;background:#fff;cursor:pointer;font-family:Arial;color:#639922;font-weight:700">✓ Ya lo revisé</button>'
           +'</div>'
           +'</div>';
@@ -12700,7 +12752,7 @@ function renderEquipoDetalle(allProjs){
         +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+proj.nombre.substring(0,22)+(proj.archivado?' <span style="font-weight:400;border:.5px solid #ccc;border-radius:3px;padding:0 3px">arch</span>':'')+'</span>':'')
         +(t.fechaCompromiso?'<span style="color:'+dc+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':soon?' ⚠':'')+'</span>':'')
         +'<button onclick="toggleTaskUrgente('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700" title="Marcar urgente">🔥</button>'
-        +_claudeBtnHtml(t.id,t.focoClaude)
+        +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
         +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
         +'<button onclick="openEditTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
         +'<button onclick="archiveTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#a8a8a8" title="Archivar — visible en Seguimiento > Ver archivados">Arch.</button>'
@@ -13330,7 +13382,7 @@ function abrirSeguimientoProyecto(projId){
                   ${ov?'<span style="font-size:9px;font-weight:700;color:#e65a27">VENCIDA</span>':''}
                   ${item.bloqueante?'<span class="badge b-crit" style="font-size:9px">Bloqueante</span>':''}
                   <button onclick="segUrgTask(${item.id},${projId})" style="${_bbtn};border:.5px solid ${item.urgente?'#e65a27':'#bfd1e5'};color:${item.urgente?'#e65a27':'#a8a8a8'};font-weight:700" title="Marcar urgente">🔥</button>
-                  ${_claudeBtnHtml(item.id,item.focoClaude)}
+                  ${_claudeBtnHtml(item.id,item.focoClaude)}${_pedirSegBtnHtml(item)}
                   <button onclick="segNoteTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #bfd1e5;color:#67727a">+ Nota</button>
                   <button onclick="segEditTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #6990ab;color:#6990ab">✏ Editar</button>
                   <button onclick="segArchTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #bfd1e5;color:#a8a8a8" title="Archivar">Arch.</button>
