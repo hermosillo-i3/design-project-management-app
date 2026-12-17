@@ -258,6 +258,7 @@ body.qas-env{padding-top:32px}
   <div class="topbar-right no-print">
     <button class="btn" onclick="exportJSON()" title="Exportar todos los datos" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">⬇ Exportar JSON</button>
     <button class="btn" onclick="importJSON()" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">⬆ Importar JSON</button>
+    <button class="btn" onclick="cargarRadar()" title="Cargar el archivo diario del radar para ver el seguimiento de correos en cada tarea" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">📡 Cargar radar</button>
     <button class="btn" onclick="exportParaClaude()" title="Descargar TODO el estado actual en un archivo para dárselo a Claude" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">🤖 Exportar para Claude</button>
     <button class="btn btn-green" onclick="exportExec()">Resumen ejecutivo</button>
     <button class="btn btn-green" onclick="exportPDF()">PDF completo</button>
@@ -4123,7 +4124,7 @@ function _gerCardCol1(t,allProjs){
     +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+String(proj.nombre).substring(0,22)+(proj.archivado?' (arch)':'')+'</span>':'<span style="font-size:8px;font-weight:700;background:#eef2f6;color:#67727a;border-radius:4px;padding:1px 6px">General</span>')
     +(t.fechaCompromiso?'<span style="color:'+(ov?'#e65a27':'#67727a')+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':'')+'</span>':'')
     +'<button onclick="toggleTaskUrgente('+t.id+')" title="Marcar urgente" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700">🔥</button>'
-    +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
+    +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)+_radarBtnHtml(t.id)
     +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
     +'<button onclick="openEditTask('+t.id+')" title="Editar" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
     +'<button onclick="toggleRevTaller('+t.id+')" title="Revisar con taller / consultor" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.revTaller?'#f0c98a':'#bfd1e5')+';border-radius:4px;background:'+(t.revTaller?'#fff4e5':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.revTaller?'#854f0b':'#67727a')+'">🔧</button>'
@@ -4148,7 +4149,7 @@ function _gerCardSeg(t,allProjs){
     +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+String(proj.nombre).substring(0,22)+'</span>':'')
     +(t.enSegFecha?'<span style="color:#a8a8a8;font-size:9px">desde '+fmtD(t.enSegFecha)+'</span>':'')
     +(t.fechaCompromiso?'<span style="color:'+(ov?'#e65a27':'#67727a')+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':'')+'</span>':'')
-    +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
+    +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)+_radarBtnHtml(t.id)
     +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
     +'<button onclick="editarSeguimientoNota('+t.id+')" title="Editar qué/quién esperas" style="font-size:9px;padding:1px 6px;border:.5px solid #c7b8e6;border-radius:4px;background:#f5f0fc;cursor:pointer;font-family:Arial;color:#5B21B6">⏳ Editar espera</button>'
     +'<button onclick="agregarVerCon('+t.id+')" title="Verlo otra vez con alguien (pasa a Ver con)" style="font-size:9px;padding:1px 6px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">👀 Ver con</button>'
@@ -4290,6 +4291,102 @@ function mandarClaude(id){
     try{ window.open(gmail,'_blank'); }catch(e){ var a=document.createElement('a');a.href=gmail;a.target='_blank';document.body.appendChild(a);a.click();document.body.removeChild(a); }
   }
   _focoRerender();
+}
+// ── 📡 Seguimiento del radar: historial de correos por tarea (se carga desde el archivo diario del radar) ──
+var RADAR_KEY='gh_radar';
+function _rEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function _radarData(){var d=ld(RADAR_KEY,null);if(!d||typeof d!=='object')d={};if(!d.porTarea)d.porTarea={};return d;}
+function _radarDe(id){var d=_radarData();return d.porTarea[String(id)]||null;}
+function _radarBtnHtml(id){
+  var r=_radarDe(id); if(!r||!(r.eventos||[]).length) return '';
+  var n=r.eventos.length, sug=r.sugerencia&&!r.sugerencia.atendida;
+  return '<button onclick="verRadar('+id+')" title="Ver los correos de seguimiento de esta tarea" style="font-size:9px;padding:1px 6px;border:.5px solid #7dd3c0;border-radius:4px;background:'+(sug?'#e6f7f2':'#fff')+';cursor:pointer;font-family:Arial;color:#0f766e;font-weight:700">📡 Radar ('+n+')'+(sug?' •':'')+'</button>';
+}
+function _radarIcono(tipo){return tipo==='enviado'?'📤':tipo==='respuesta'?'📥':'📝';}
+function verRadar(id){
+  var t=tasks.find(function(x){return String(x.id)===String(id);}); var r=_radarDe(id); if(!t||!r) return;
+  var ev=(r.eventos||[]).slice().sort(function(a,b){return String(a.fecha||'').localeCompare(String(b.fecha||''));});
+  var h='<h3 style="margin-bottom:4px">📡 Seguimiento del radar</h3>'
+    +'<div style="font-size:11px;color:#67727a;margin-bottom:10px">'+_rEsc(String(t.texto||'').slice(0,120))+'</div>';
+  ev.forEach(function(e){
+    h+='<div style="border-left:3px solid '+(e.tipo==='respuesta'?'#0f766e':'#6990ab')+';background:#f8fafc;border-radius:4px;padding:6px 9px;margin-bottom:6px">'
+      +'<div style="font-size:10px;color:#67727a;font-weight:700">'+_radarIcono(e.tipo)+' '+fmtD(e.fecha)+' · '+(e.tipo==='enviado'?'Mandaste correo'+(e.para?' a '+_rEsc(e.para):''):e.tipo==='respuesta'?_rEsc(e.de||'Respuesta')+' contestó':'Nota del radar')+(e.hilo?' — <i>'+_rEsc(e.hilo)+'</i>':'')+'</div>'
+      +'<div style="font-size:12px;color:#1A1A2E;margin-top:3px;white-space:pre-wrap">'+_rEsc(e.texto)+'</div>'
+      +(e.link?'<a href="'+_rEsc(e.link)+'" target="_blank" style="font-size:10px;color:#254467">Abrir en Gmail ↗</a>':'')
+      +'</div>';
+  });
+  var s=r.sugerencia;
+  if(s&&!s.atendida){
+    h+='<div style="background:#e6f7f2;border:.5px solid #7dd3c0;border-radius:6px;padding:8px 10px;margin-top:8px">'
+      +'<div style="font-size:11px;font-weight:700;color:#0f766e">💡 Sugerencia del radar</div>'
+      +'<div style="font-size:12px;margin-top:3px">'+_rEsc(s.texto)+'</div>'
+      +'<div class="btn-row" style="justify-content:flex-start;margin-top:8px">'
+      +(s.accion==='cerrar'?'<button class="btn btn-primary" onclick="radarCerrar('+id+')">✅ Cerrar tarea</button>':'')
+      +(s.accion==='cambiar_fecha'&&s.fecha?'<button class="btn btn-primary" onclick="radarFecha('+id+')">📅 Cambiar fecha a '+fmtD(s.fecha)+'</button>':'')
+      +'<button class="btn" onclick="radarDescartar('+id+')">Dejar como está</button>'
+      +'</div></div>';
+  }
+  h+='<div class="btn-row"><button class="btn" onclick="closeModal()">Cerrar</button></div>';
+  document.getElementById('modal-body').innerHTML=h; openModal();
+}
+function _radarMarcarAtendida(id,como){var d=_radarData();var r=d.porTarea[String(id)];if(r&&r.sugerencia){r.sugerencia.atendida=como;r.sugerencia.atendidaFecha=todayStr;}sv(RADAR_KEY,d);}
+function radarCerrar(id){
+  var t=tasks.find(function(x){return String(x.id)===String(id);});var r=_radarDe(id);if(!t)return;
+  if(!confirm('¿Cerrar esta tarea? Queda guardada la razón hasta arriba de sus notas.'))return;
+  if(!Array.isArray(t.notas))t.notas=t.notas?[{fecha:'',texto:String(t.notas)}]:[];
+  t.notas.unshift({fecha:todayStr,texto:'📡 Cerrada con el radar: '+((r&&r.sugerencia&&r.sugerencia.texto)||'')});
+  t.done=true; sv(K.tasks,tasks); _radarMarcarAtendida(id,'cerrada'); closeModal(); _focoRerender();
+}
+function radarFecha(id){
+  var t=tasks.find(function(x){return String(x.id)===String(id);});var r=_radarDe(id);if(!t||!r||!r.sugerencia)return;
+  var ant=t.fechaCompromiso||'';
+  t.fechaCompromiso=r.sugerencia.fecha;
+  if(!Array.isArray(t.notas))t.notas=t.notas?[{fecha:'',texto:String(t.notas)}]:[];
+  t.notas.push({fecha:todayStr,texto:'📡 Fecha cambiada con el radar'+(ant?' (antes '+ant+')':'')+': '+(r.sugerencia.texto||'')});
+  sv(K.tasks,tasks); _radarMarcarAtendida(id,'fecha'); closeModal(); _focoRerender();
+}
+function radarDescartar(id){_radarMarcarAtendida(id,'descartada');closeModal();_focoRerender();}
+function cargarRadar(){
+  document.getElementById('modal-body').innerHTML='<h3>📡 Cargar radar</h3>'
+    +'<div style="font-size:11px;color:#67727a;margin-bottom:8px">Elige el archivo que te dejó el radar en tu correo, o pega aquí su texto.</div>'
+    +'<input type="file" id="radar-file" accept=".json,.txt" style="margin-bottom:8px">'
+    +'<textarea id="radar-txt" rows="5" placeholder="…o pega aquí el texto del radar" style="width:100%;font-family:monospace;font-size:11px;padding:7px;border:.5px solid #bfd1e5;border-radius:6px"></textarea>'
+    +'<div class="btn-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="_radarLeer()">Revisar</button></div>';
+  openModal();
+}
+function _radarLeer(){
+  var f=document.getElementById('radar-file').files[0], txt=document.getElementById('radar-txt').value.trim();
+  if(f){var rd=new FileReader();rd.onload=function(ev){_radarPreview(ev.target.result);};rd.readAsText(f);}
+  else if(txt){_radarPreview(txt);} else alert('Elige el archivo o pega el texto.');
+}
+function _radarPreview(raw){
+  var data; try{ var s=String(raw); var i=s.indexOf('{'), j=s.lastIndexOf('}'); data=JSON.parse(s.slice(i,j+1)); }catch(e){ alert('No pude leer el archivo del radar.'); return; }
+  if(!data||data.tipo!=='radar-gestion'||!Array.isArray(data.tareas)){ alert('Este archivo no es del radar.'); return; }
+  var ok=[], sin=0;
+  data.tareas.forEach(function(x){ var t=tasks.find(function(y){return String(y.id)===String(x.id);}); if(t) ok.push({t:t,x:x}); else sin++; });
+  window.__radarPend={data:data,ok:ok};
+  var h='<h3>📡 Radar del '+fmtD(data.fecha)+'</h3>'
+    +'<div style="font-size:12px;margin-bottom:8px">Se agregará el seguimiento a <b>'+ok.length+'</b> tarea'+(ok.length===1?'':'s')+'.'+(sin?' ('+sin+' no las encontré en tu página y se ignoran.)':'')+' No se cierra ni se cambia ninguna tarea: las sugerencias las apruebas tú en cada una.</div>'
+    +'<div style="max-height:300px;overflow:auto;border:.5px solid #e8eef4;border-radius:6px">';
+  ok.forEach(function(o){ h+='<div style="padding:5px 8px;border-bottom:.5px solid #e8eef4;font-size:11px"><b>'+_rEsc(o.t.asignado||'')+'</b> · '+_rEsc(String(o.t.texto||'').slice(0,80))+'<div style="color:#67727a;font-size:10px">'+(o.x.eventos||[]).length+' correo(s)'+(o.x.sugerencia?' · 💡 '+_rEsc(o.x.sugerencia.texto||''):'')+'</div></div>'; });
+  h+='</div><div class="btn-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="_radarAplicar()">Cargar</button></div>';
+  document.getElementById('modal-body').innerHTML=h; openModal();
+}
+function _radarAplicar(){
+  var p=window.__radarPend; if(!p) return; var d=_radarData();
+  p.ok.forEach(function(o){
+    var k=String(o.t.id); var r=d.porTarea[k]||{eventos:[]};
+    var vistos={}; r.eventos.forEach(function(e){vistos[(e.fecha||'')+'|'+(e.tipo||'')+'|'+(e.texto||'')]=1;});
+    (o.x.eventos||[]).forEach(function(e){ var key=(e.fecha||'')+'|'+(e.tipo||'')+'|'+(e.texto||''); if(!vistos[key]){ r.eventos.push({fecha:e.fecha||'',tipo:e.tipo||'nota',para:e.para||'',de:e.de||'',texto:String(e.texto||'').slice(0,1500),hilo:e.hilo||'',link:e.link||''}); vistos[key]=1; } });
+    r.eventos.sort(function(a,b){return String(a.fecha).localeCompare(String(b.fecha));}); if(r.eventos.length>15) r.eventos=r.eventos.slice(-15);
+    if(o.x.sugerencia) r.sugerencia={accion:o.x.sugerencia.accion||'dejar',texto:o.x.sugerencia.texto||'',fecha:o.x.sugerencia.fecha||'',de:p.data.fecha};
+    d.porTarea[k]=r;
+  });
+  // Limpieza: quita historial de tareas ya cerradas hace tiempo para que no crezca
+  Object.keys(d.porTarea).forEach(function(k){ var t=tasks.find(function(y){return String(y.id)===k;}); if(!t) delete d.porTarea[k]; });
+  d.ultimaCarga=p.data.fecha||todayStr;
+  sv(RADAR_KEY,d); window.__radarPend=null; closeModal(); _focoRerender();
+  alert('Listo: radar cargado en '+p.ok.length+' tarea(s). Búscalas con el botón 📡 Radar.');
 }
 function openAddComment(pidArg){
   const pid=(pidArg!=null&&!isNaN(pidArg))?parseInt(pidArg):parseInt(document.getElementById('seg-sel').value);
@@ -9855,7 +9952,7 @@ function renderConsultores(){
         +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+proj.nombre.substring(0,22)+(proj.archivado?' <span style="font-weight:400;border:.5px solid #ccc;border-radius:3px;padding:0 3px">arch</span>':'')+'</span>':'')
         +(t.fechaCompromiso?'<span style="color:'+dc+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':soon?' ⚠':'')+'</span>':'')
         +'<button onclick="toggleTaskUrgente('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700" title="Marcar urgente">🔥</button>'
-        +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
+        +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)+_radarBtnHtml(t.id)
         +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
         +'<button onclick="openEditTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
         +'<button onclick="archiveTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#a8a8a8" title="Archivar — visible en Seguimiento > Ver archivados">Arch.</button>'
@@ -12359,7 +12456,7 @@ function renderGerencia(){
             +((t.notas&&t.notas.length)?'<div style="margin-top:4px;display:flex;flex-direction:column;gap:2px">'+t.notas.map(function(n){return '<div style="background:#f0f5fa;border-left:2px solid #6990ab;border-radius:4px;padding:3px 7px;font-size:10px;color:#4C1D95"><span style="color:#a8a8a8;font-size:9px;margin-right:5px">'+(n.fecha?fmtD(n.fecha):'')+'</span>'+String(n.texto||'').replace(/</g,'&lt;')+'</div>';}).join('')+'</div>':'')
             +'<div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap">'
             +'<button onclick="toggleTaskUrgente('+t.id+')" title="Marcar urgente" style="font-size:9px;padding:1px 7px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700">🔥</button>'
-            +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
+            +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)+_radarBtnHtml(t.id)
             +'<button onclick="openTaskNota('+t.id+')" title="Agregar nota / respuesta" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">📝 + Nota</button>'
             +'<button onclick="openTareaDesdeVerCon('+t.id+')" title="Crear tarea de seguimiento (tú eliges si la asignas a alguien)" style="font-size:9px;padding:1px 7px;border:.5px solid #cdebd6;border-radius:4px;background:#f1faf4;cursor:pointer;font-family:Arial;color:#3B6D11;font-weight:700">➕ Tarea</button>'
             +'<button onclick="agregarVerCon('+t.id+')" title="Verlo también con alguien más (lo sube arriba en Ver con)" style="font-size:9px;padding:1px 7px;border:.5px solid #C7D2FE;border-radius:4px;background:#EEF2FF;cursor:pointer;font-family:Arial;color:#4338CA;font-weight:700">👀 Otra persona</button>'
@@ -12411,7 +12508,7 @@ function renderGerencia(){
           +'</div>'
           +'<div style="display:flex;gap:5px;flex-shrink:0">'
           +'<button onclick="openEditTask('+t.id+')" title="Editar tarea" style="font-size:9px;padding:3px 8px;border:.5px solid #6990ab;border-radius:5px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏ Editar</button>'
-          +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
+          +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)+_radarBtnHtml(t.id)
           +'<button onclick="toggleRevTaller('+t.id+')" title="Ya lo revisé / quitar de la lista" style="font-size:9px;padding:3px 8px;border:.5px solid #cfe3c4;border-radius:5px;background:#fff;cursor:pointer;font-family:Arial;color:#639922;font-weight:700">✓ Ya lo revisé</button>'
           +'</div>'
           +'</div>';
@@ -12752,7 +12849,7 @@ function renderEquipoDetalle(allProjs){
         +(proj?'<span style="color:'+(proj.archivado?'#a8a8a8':'#254467')+';font-weight:700;font-size:9px">'+proj.nombre.substring(0,22)+(proj.archivado?' <span style="font-weight:400;border:.5px solid #ccc;border-radius:3px;padding:0 3px">arch</span>':'')+'</span>':'')
         +(t.fechaCompromiso?'<span style="color:'+dc+';font-weight:700">'+fmtD(t.fechaCompromiso)+(ov?' VENC':soon?' ⚠':'')+'</span>':'')
         +'<button onclick="toggleTaskUrgente('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid '+(t.urgente?'#e65a27':'#bfd1e5')+';border-radius:4px;background:'+(t.urgente?'#fdecea':'#fff')+';cursor:pointer;font-family:Arial;color:'+(t.urgente?'#e65a27':'#a8a8a8')+';font-weight:700" title="Marcar urgente">🔥</button>'
-        +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)
+        +_claudeBtnHtml(t.id,t.focoClaude)+_pedirSegBtnHtml(t)+_radarBtnHtml(t.id)
         +'<button onclick="addTaskNote('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#67727a">+ Nota</button>'
         +'<button onclick="openEditTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #6990ab;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#6990ab">✏</button>'
         +'<button onclick="archiveTask('+t.id+')" style="font-size:9px;padding:1px 6px;border:.5px solid #bfd1e5;border-radius:4px;background:#fff;cursor:pointer;font-family:Arial;color:#a8a8a8" title="Archivar — visible en Seguimiento > Ver archivados">Arch.</button>'
@@ -13382,7 +13479,7 @@ function abrirSeguimientoProyecto(projId){
                   ${ov?'<span style="font-size:9px;font-weight:700;color:#e65a27">VENCIDA</span>':''}
                   ${item.bloqueante?'<span class="badge b-crit" style="font-size:9px">Bloqueante</span>':''}
                   <button onclick="segUrgTask(${item.id},${projId})" style="${_bbtn};border:.5px solid ${item.urgente?'#e65a27':'#bfd1e5'};color:${item.urgente?'#e65a27':'#a8a8a8'};font-weight:700" title="Marcar urgente">🔥</button>
-                  ${_claudeBtnHtml(item.id,item.focoClaude)}${_pedirSegBtnHtml(item)}
+                  ${_claudeBtnHtml(item.id,item.focoClaude)}${_pedirSegBtnHtml(item)}${_radarBtnHtml(item.id)}
                   <button onclick="segNoteTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #bfd1e5;color:#67727a">+ Nota</button>
                   <button onclick="segEditTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #6990ab;color:#6990ab">✏ Editar</button>
                   <button onclick="segArchTask(${item.id},${projId})" style="${_bbtn};border:.5px solid #bfd1e5;color:#a8a8a8" title="Archivar">Arch.</button>
