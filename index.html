@@ -258,6 +258,7 @@ body.qas-env{padding-top:32px}
   <div class="topbar-right no-print">
     <button class="btn" onclick="exportJSON()" title="Exportar todos los datos" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">⬇ Exportar JSON</button>
     <button class="btn" onclick="importJSON()" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">⬆ Importar JSON</button>
+    <button class="btn" onclick="aplicarLimpieza()" title="Cerrar en bloque las tareas de la limpieza (archivo que te da Claude)" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">🧹 Aplicar limpieza</button>
     <button class="btn" onclick="cargarRadar()" title="Cargar el archivo diario del radar para ver el seguimiento de correos en cada tarea" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">📡 Cargar radar</button>
     <button class="btn" onclick="exportParaClaude()" title="Descargar TODO el estado actual en un archivo para dárselo a Claude" style="font-size:10px;border-color:#bfd1e5;color:#fff;background:rgba(255,255,255,.15)">🤖 Exportar para Claude</button>
     <button class="btn btn-green" onclick="exportExec()">Resumen ejecutivo</button>
@@ -4387,6 +4388,38 @@ function _radarAplicar(){
   d.ultimaCarga=p.data.fecha||todayStr;
   sv(RADAR_KEY,d); window.__radarPend=null; closeModal(); _focoRerender();
   alert('Listo: radar cargado en '+p.ok.length+' tarea(s). Búscalas con el botón 📡 Radar.');
+}
+// ── 🧹 Aplicar limpieza: cierra en bloque las tareas que Diana decidió cerrar (archivo que arma Claude) ──
+function aplicarLimpieza(){
+  var input=document.createElement('input'); input.type='file'; input.accept='.json';
+  input.onchange=function(e){ var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
+    rd.onload=function(ev){ var data; try{ data=JSON.parse(ev.target.result); }catch(err){ alert('No pude leer el archivo de limpieza.'); return; }
+      if(!data||data.tipo!=='limpieza-gestion'||!Array.isArray(data.cerrar)){ alert('Este archivo no es de limpieza.'); return; }
+      _limpiezaPreview(data); };
+    rd.readAsText(f); };
+  input.click();
+}
+function _limpiezaPreview(data){
+  var ok=[], ya=[], no=[];
+  data.cerrar.forEach(function(x){ var t=tasks.find(function(y){return String(y.id)===String(x.id);});
+    if(!t) no.push(x); else if(t.done||t.archivado) ya.push(x); else ok.push({t:t,x:x}); });
+  window.__limpiezaPend={data:data,ok:ok};
+  var h='<h3>🧹 Aplicar limpieza del '+fmtD(data.fecha)+'</h3>'
+    +'<div style="font-size:12px;margin-bottom:8px">Se van a <b>cerrar '+ok.length+' tarea'+(ok.length===1?'':'s')+'</b>. No se borra nada: cada una queda en tu historial con el motivo hasta arriba de sus notas.'
+    +(ya.length?'<br>'+ya.length+' ya estaban cerradas y se saltan.':'')+(no.length?'<br>'+no.length+' ya no existen en tu página y se saltan.':'')+'</div>'
+    +'<div style="max-height:340px;overflow:auto;border:.5px solid #e8eef4;border-radius:6px">';
+  ok.forEach(function(o){ h+='<div style="padding:5px 8px;border-bottom:.5px solid #e8eef4;font-size:11px"><b>'+_rEsc(o.t.asignado||'Sin asignar')+'</b> · '+_rEsc(String(o.t.texto||'').slice(0,90))+'<div style="color:#67727a;font-size:10px">'+_rEsc(o.x.motivo||'')+'</div></div>'; });
+  h+='</div><div class="btn-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="_limpiezaAplicar()">Cerrar '+ok.length+' tareas</button></div>';
+  document.getElementById('modal-body').innerHTML=h; openModal();
+}
+function _limpiezaAplicar(){
+  var p=window.__limpiezaPend; if(!p) return; var n=0;
+  p.ok.forEach(function(o){ var t=o.t; if(t.done) return;
+    if(!Array.isArray(t.notas)) t.notas=t.notas?[{fecha:'',texto:String(t.notas)}]:[];
+    t.notas.unshift({fecha:todayStr,texto:'🧹 Cerrada en limpieza '+fmtD(p.data.fecha)+': '+(o.x.motivo||'')});
+    t.done=true; n++; });
+  sv(K.tasks,tasks); window.__limpiezaPend=null; closeModal(); _focoRerender();
+  alert('Listo: se cerraron '+n+' tareas. Si necesitas reactivar alguna, desmárcala y verás el motivo en sus notas.');
 }
 function openAddComment(pidArg){
   const pid=(pidArg!=null&&!isNaN(pidArg))?parseInt(pidArg):parseInt(document.getElementById('seg-sel').value);
