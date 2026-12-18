@@ -4400,26 +4400,44 @@ function aplicarLimpieza(){
   input.click();
 }
 function _limpiezaPreview(data){
-  var ok=[], ya=[], no=[];
-  data.cerrar.forEach(function(x){ var t=tasks.find(function(y){return String(y.id)===String(x.id);});
-    if(!t) no.push(x); else if(t.done||t.archivado) ya.push(x); else ok.push({t:t,x:x}); });
-  window.__limpiezaPend={data:data,ok:ok};
+  var buscar=function(x){return tasks.find(function(y){return String(y.id)===String(x.id);});};
+  var grupos={cerrar:[],retro:[],log:[]}, ya=0, no=0;
+  ['cerrar','retro','log'].forEach(function(g){ (data[g]||[]).forEach(function(x){ var t=buscar(x); if(!t) no++; else if(t.done||t.archivado) ya++; else grupos[g].push({t:t,x:x}); }); });
+  window.__limpiezaPend={data:data,g:grupos};
+  var total=grupos.cerrar.length+grupos.retro.length+grupos.log.length;
+  var fila=function(o,extra){return '<div style="padding:5px 8px;border-bottom:.5px solid #e8eef4;font-size:11px"><b>'+_rEsc(o.t.asignado||'Sin asignar')+'</b> · '+_rEsc(String(o.t.texto||'').slice(0,90))+'<div style="color:#67727a;font-size:10px">'+extra+'</div></div>';};
   var h='<h3>🧹 Aplicar limpieza del '+fmtD(data.fecha)+'</h3>'
-    +'<div style="font-size:12px;margin-bottom:8px">Se van a <b>cerrar '+ok.length+' tarea'+(ok.length===1?'':'s')+'</b>. No se borra nada: cada una queda en tu historial con el motivo hasta arriba de sus notas.'
-    +(ya.length?'<br>'+ya.length+' ya estaban cerradas y se saltan.':'')+(no.length?'<br>'+no.length+' ya no existen en tu página y se saltan.':'')+'</div>'
+    +'<div style="font-size:12px;margin-bottom:8px">Se van a <b>cerrar '+total+' tareas</b>. No se borra nada: cada una queda en tu historial con el motivo hasta arriba de sus notas.'
+    +'<br>✅ '+grupos.cerrar.length+' se cierran · 🔁 '+grupos.retro.length+' pasan a la retro de cada persona · 📋 '+grupos.log.length+' pasan al Log de incidencias'
+    +(ya?'<br>'+ya+' ya estaban cerradas y se saltan.':'')+(no?'<br>'+no+' ya no existen en tu página y se saltan.':'')+'</div>'
     +'<div style="max-height:340px;overflow:auto;border:.5px solid #e8eef4;border-radius:6px">';
-  ok.forEach(function(o){ h+='<div style="padding:5px 8px;border-bottom:.5px solid #e8eef4;font-size:11px"><b>'+_rEsc(o.t.asignado||'Sin asignar')+'</b> · '+_rEsc(String(o.t.texto||'').slice(0,90))+'<div style="color:#67727a;font-size:10px">'+_rEsc(o.x.motivo||'')+'</div></div>'; });
-  h+='</div><div class="btn-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="_limpiezaAplicar()">Cerrar '+ok.length+' tareas</button></div>';
+  if(grupos.retro.length){ h+='<div style="padding:5px 8px;background:#f5f0fc;font-size:10px;font-weight:700;color:#5B21B6">🔁 A LA RETRO</div>'; grupos.retro.forEach(function(o){ h+=fila(o,'→ '+_rEsc(o.x.persona)+' · '+(o.x.seccion==='logros'?'Logros':'Atención')+': '+_rEsc(o.x.texto)); }); }
+  if(grupos.log.length){ h+='<div style="padding:5px 8px;background:#fff4e5;font-size:10px;font-weight:700;color:#854f0b">📋 AL LOG DE INCIDENCIAS</div>'; grupos.log.forEach(function(o){ h+=fila(o,'→ '+_rEsc(o.x.proyecto||'Sin proyecto')+' · '+_rEsc(o.x.tipo)+' · '+_rEsc(o.x.desc)); }); }
+  if(grupos.cerrar.length){ h+='<div style="padding:5px 8px;background:#eef7e8;font-size:10px;font-weight:700;color:#3b6d11">✅ SE CIERRAN</div>'; grupos.cerrar.forEach(function(o){ h+=fila(o,_rEsc(o.x.motivo||'')); }); }
+  h+='</div><div class="btn-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="_limpiezaAplicar()">Aplicar a '+total+' tareas</button></div>';
   document.getElementById('modal-body').innerHTML=h; openModal();
 }
+function _limpiezaNota(t,txt){ if(!Array.isArray(t.notas)) t.notas=t.notas?[{fecha:'',texto:String(t.notas)}]:[]; t.notas.unshift({fecha:todayStr,texto:txt}); t.done=true; }
 function _limpiezaAplicar(){
-  var p=window.__limpiezaPend; if(!p) return; var n=0;
-  p.ok.forEach(function(o){ var t=o.t; if(t.done) return;
-    if(!Array.isArray(t.notas)) t.notas=t.notas?[{fecha:'',texto:String(t.notas)}]:[];
-    t.notas.unshift({fecha:todayStr,texto:'🧹 Cerrada en limpieza '+fmtD(p.data.fecha)+': '+(o.x.motivo||'')});
-    t.done=true; n++; });
-  sv(K.tasks,tasks); window.__limpiezaPend=null; closeModal(); _focoRerender();
-  alert('Listo: se cerraron '+n+' tareas. Si necesitas reactivar alguna, desmárcala y verás el motivo en sus notas.');
+  var p=window.__limpiezaPend; if(!p) return; var g=p.g, f=fmtD(p.data.fecha), n=0, nr=0, nl=0;
+  g.cerrar.forEach(function(o){ if(o.t.done) return; _limpiezaNota(o.t,'🧹 Cerrada en limpieza '+f+': '+(o.x.motivo||'')); n++; });
+  var porPersona={};
+  g.retro.forEach(function(o){ if(o.t.done) return; (porPersona[o.x.persona]=porPersona[o.x.persona]||[]).push(o); });
+  Object.keys(porPersona).forEach(function(nombre){
+    var rn=ld('retro_notes_'+nombre,{logros:'',atencion:'',compromisos:''}); if(!rn||typeof rn!=='object') rn={logros:'',atencion:'',compromisos:''};
+    porPersona[nombre].forEach(function(o){ var sec=o.x.seccion==='logros'?'logros':'atencion';
+      var linea='• '+o.x.texto+(o.x.proyecto?' ('+o.x.proyecto+')':'')+(o.x.fecha?' — '+fmtD(o.x.fecha):'');
+      rn[sec]=(rn[sec]&&String(rn[sec]).trim()?String(rn[sec]).replace(/\s+$/,'')+'\n':'')+linea;
+      _limpiezaNota(o.t,'🧹 Pasada a la retro de '+nombre+' ('+(sec==='logros'?'Logros':'Atención')+') en limpieza '+f); nr++; });
+    sv('retro_notes_'+nombre,rn);
+  });
+  g.log.forEach(function(o,i){ if(o.t.done) return; var x=o.x, fe='';
+    try{ fe=new Date((x.fecha||todayStr)+'T12:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}); }catch(e){ fe=x.fecha||''; }
+    logItems.push({id:Date.now()+i,fecha:fe,proyecto:x.proyecto||'',tipo:x.tipo||'Otro',desc:x.desc||'',persona:x.persona||'',resp:x.resp||'',estado:x.estado||'Abierto',seguimientos:[]});
+    _limpiezaNota(o.t,'🧹 Pasada al Log de incidencias en limpieza '+f); nl++; });
+  if(nl) sv(K.log,logItems);
+  sv(K.tasks,tasks); window.__limpiezaPend=null; closeModal(); _focoRerender(); if(typeof renderLog==='function') renderLog();
+  alert('Listo: '+n+' cerradas, '+nr+' pasadas a retro y '+nl+' al Log. Si necesitas reactivar alguna, desmárcala y verás el motivo en sus notas.');
 }
 function openAddComment(pidArg){
   const pid=(pidArg!=null&&!isNaN(pidArg))?parseInt(pidArg):parseInt(document.getElementById('seg-sel').value);
