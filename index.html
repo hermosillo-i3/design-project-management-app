@@ -1689,9 +1689,9 @@ function _renumberPevExtra(){var list=document.getElementById('pev-extra-list');
 function addPevExtra(fecha){var list=document.getElementById('pev-extra-list');if(!list)return;var n=list.querySelectorAll('.pev-extra-row').length;var div=document.createElement('div');div.className='pev-extra-row';div.style.cssText='display:flex;gap:6px;align-items:center;margin-bottom:5px';div.innerHTML='<span style="font-size:10px;color:#67727a;min-width:26px">V'+(n+5)+'</span><input type="date" class="pev-extra" style="flex:1"><button type="button" class="btn btn-xs btn-danger" onclick="removePevExtra(this)">✕</button>';list.appendChild(div);if(fecha)div.querySelector('.pev-extra').value=fecha;}
 function removePevExtra(btn){var r=btn.closest('.pev-extra-row');if(r)r.remove();_renumberPevExtra();}
 // Entregas unificadas (listado dinámico "añade solo las que necesites")
-function _pevRow(f,n){return '<div class="pev-row" style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><span class="pev-lbl" style="font-size:10px;color:#67727a;min-width:72px">Entrega '+(n||1)+'</span><input type="date" class="pev-item" value="'+(f||'')+'" style="flex:1;font-size:11px;padding:5px 8px;border-radius:6px;border:.5px solid #bfd1e5;font-family:Arial"><button type="button" class="btn btn-xs btn-danger" onclick="this.closest(\'.pev-row\').remove();_pevRenum()">✕</button></div>';}
+function _pevRow(f,n,c){return '<div class="pev-row" style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><span class="pev-lbl" style="font-size:10px;color:#67727a;min-width:72px">Entrega '+(n||1)+'</span><input type="date" class="pev-item" value="'+(f||'')+'" style="width:140px;font-size:11px;padding:5px 8px;border-radius:6px;border:.5px solid #bfd1e5;font-family:Arial"><input type="text" class="pev-note" value="'+String(c||'').replace(/"/g,'&quot;')+'" placeholder="Comentario (opcional)" style="flex:1;font-size:11px;padding:5px 8px;border-radius:6px;border:.5px solid #bfd1e5;font-family:Arial"><button type="button" class="btn btn-xs btn-danger" onclick="this.closest(\'.pev-row\').remove();_pevRenum()">✕</button></div>';}
 function _pevRenum(){var list=document.getElementById('pev-list');if(!list)return;[].slice.call(list.querySelectorAll('.pev-row')).forEach(function(r,i){var lbl=r.querySelector('.pev-lbl');if(lbl)lbl.textContent='Entrega '+(i+1);});}
-function addPevItem(fecha){var list=document.getElementById('pev-list');if(!list)return;var n=list.querySelectorAll('.pev-row').length;list.insertAdjacentHTML('beforeend',_pevRow(fecha||'',n+1));}
+function addPevItem(fecha){var list=document.getElementById('pev-list');if(!list)return;var n=list.querySelectorAll('.pev-row').length;list.insertAdjacentHTML('beforeend',_pevRow(fecha||'',n+1,''));}
 
 
 
@@ -3376,7 +3376,7 @@ function openProyecto(id,isInterno){
     <div class="fg"><label>Tipo de proyecto</label><select id="ptipo">${TIPOS.map(t=>`<option ${(p.tipo||'')=== t?'selected':''}>${t}</option>`).join('')}</select></div>
     <div class="frow"><div class="fg"><label>F. Arranque</label><input type="date" id="par" value="${p.arranque||(id?'':todayStr)}"></div><div class="fg"><label>F. Presentación</label><input type="date" id="ppre" value="${p.presentacion||''}"></div></div>
     <div class="fg"><label>Fechas de entrega <span style="font-size:9px;font-weight:400;color:#a8a8a8">— añade solo las que necesites</span></label>
-      <div id="pev-list">${entVers(p).map(function(f,i){return _pevRow(f,i+1);}).join('')}</div>
+      <div id="pev-list">${entVers(p).map(function(f,i){return _pevRow(f,i+1,(p.entregasNotas||[])[i]||'');}).join('')}</div>
       <button type="button" class="btn btn-xs" onclick="addPevItem()" style="margin-top:2px">+ Añadir entrega</button>
     </div>
     <div class="fg"><label>Prioridad</label><select id="ppri">${['Alta','Media','Baja'].map(e=>`<option ${p.prioridad===e?'selected':''}>${e}</option>`).join('')}</select></div>
@@ -3384,15 +3384,6 @@ function openProyecto(id,isInterno){
       ${['','Ongoing','StandBy','Perdido','Ganado','Cancelado'].map(e=>`<option ${(p.estatusProy||'')=== e?'selected':''}>${e||'— Sin definir —'}</option>`).join('')}
     </select></div>`:`
     <div class="frow"><div class="fg"><label>Estatus</label><select id="pest"><option>En proceso</option><option>Pausado</option><option>Completado</option></select></div><div class="fg"><label>Próximo avance</label><input type="date" id="ppav" value="${p.proximoAvance||''}"></div></div>`}
-    <div style="border-top:.5px solid #bfd1e5;margin-top:.75rem;padding-top:.75rem">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <div style="font-size:10px;font-weight:700;color:#67727a;text-transform:uppercase;letter-spacing:.05em">Historial de entregas</div>
-        <button class="btn btn-xs btn-primary" onclick="addEntregaInModal(${p.id||id||0})">+ Entrega</button>
-      </div>
-      <div id="entregas-modal-list">
-        ${getEntregasHTML(p.id||id||0)}
-      </div>
-    </div>
     </div><!-- end general tab -->
     <div id="ptab-content-hitos" style="display:none">
       <div style="font-size:10px;font-weight:700;color:#67727a;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Checklist de documentos</div>
@@ -3542,7 +3533,15 @@ function saveProyecto(id,isInt){
   const eq=JSON.parse(document.getElementById('peq-data').value||'[]');
   const _prev=id?(projects.find(x=>x.id===id)||{}):{};
   const co=document.getElementById('pconsul-data')?JSON.parse(document.getElementById('pconsul-data').value||'[]'):(_prev.consultores||[]);
-  const _pev=document.getElementById('pev-list')?[].slice.call(document.querySelectorAll('#pev-list .pev-item')).map(function(i){return i.value;}).filter(function(v){return v&&v.trim();}):null;
+  let _pev=null,_pevNotas=null;
+  if(document.getElementById('pev-list')){
+    _pev=[];_pevNotas=[];
+    [].slice.call(document.querySelectorAll('#pev-list .pev-row')).forEach(function(r){
+      var d=r.querySelector('.pev-item'),c=r.querySelector('.pev-note');
+      var dv=d?d.value.trim():''; if(!dv)return;
+      _pev.push(dv); _pevNotas.push(c?c.value.trim():'');
+    });
+  }
   const _pv=function(n){ if(_pev)return _pev[n]||''; return n===0?(_prev.entregaV1||_prev.entrega||''):n===1?(_prev.entregaV2||''):n===2?(_prev.entregaV3||''):n===3?(_prev.entregaV4||''):''; };
   const dat={
     id:id||Date.now(),
@@ -3564,6 +3563,7 @@ function saveProyecto(id,isInt){
     entregaV3:_pv(2),
     entregaV4:_pv(3),
     entregasExtra:_pev?_pev.slice(4):(_prev.entregasExtra||[]),
+    entregasNotas:_pevNotas!==null?_pevNotas:(_prev.entregasNotas||[]),
     entrega:_pv(0),
     presentacion:document.getElementById('ppre')?document.getElementById('ppre').value:'',
     estatus:document.getElementById('pest')?document.getElementById('pest').value:(_prev.estatus||'En tiempo'),
