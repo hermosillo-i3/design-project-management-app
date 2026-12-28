@@ -2913,20 +2913,32 @@ function renderCostos(){
     return c;
   });
   var _canceladoTot=_canceladoBloque.reduce(function(s,x){return s+x;},0);
+  // 🎁 Reembolsado/regalado: descontar del presupuesto las especialidades que el asesor regala si adjudicamos (reembolso ≥ 100%)
+  var _regaladoBloque=blocks.map(function(b){
+    var c=0;var cot=b.cot;
+    var esReg=function(nombre){var e=(cot&&cot.especialidades)?cot.especialidades.find(function(x){return x.nombre===nombre;}):null;return !!(e&&(parseFloat(e.reembolsoPct)||0)>=100);};
+    Object.keys(b.metrics.bySection).forEach(function(sec){b.metrics.bySection[sec].esps.forEach(function(e){var d=costosData[b.keyPrefix+e.nombre]||{};if(!d.cancelado&&esReg(e.nombre))c+=e.withInd;});});
+    return c;
+  });
+  var _regaladoTot=_regaladoBloque.reduce(function(s,x){return s+x;},0);
   // Adicionales de monto manual (sin cotización ligada)
   var manualExtras=(selProj.extraordinarios||[]).filter(function(e){return !e.cotId;});
   var manualTot=manualExtras.reduce(function(s,e){return s+(parseFloat(e.monto)||0);},0);
-  var pptoControl=blocks[0].metrics.grandTotal-_canceladoBloque[0];
-  var totalPpto=blocks.reduce(function(s,b){return s+b.metrics.grandTotal;},0)-_canceladoTot+manualTot;
+  var pptoControl=blocks[0].metrics.grandTotal-_canceladoBloque[0]-_regaladoBloque[0];
+  var totalPpto=blocks.reduce(function(s,b){return s+b.metrics.grandTotal;},0)-_canceladoTot-_regaladoTot+manualTot;
   // Summary chips
   html+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.25rem">'
     +'<div style="background:#EEF2FF;border-radius:8px;padding:10px 16px;min-width:120px">'
     +'<div style="font-size:9px;color:#67727a;text-transform:uppercase;letter-spacing:.5px;font-family:Arial">Ppto. Control</div>'
-    +'<div style="font-weight:800;color:#254467;font-size:15px;font-family:Arial">$'+fmt(pptoControl)+'</div></div>'
+    +'<div style="font-weight:800;color:#254467;font-size:15px;font-family:Arial">$'+fmt(pptoControl)+'</div>'
+    +(_regaladoBloque[0]>0?'<div style="font-size:9px;color:#3B6D11;font-family:Arial">🎁 −$'+fmt(_regaladoBloque[0])+' reembolsado</div>':'')
+    +'</div>'
     +blocks.slice(1).map(function(b,bi){return '<div style="background:#fff8f0;border-radius:8px;padding:10px 16px;min-width:110px;border:.5px solid #f5d6b8">'
       +'<div style="font-size:9px;color:#67727a;text-transform:uppercase;letter-spacing:.5px;font-family:Arial">'+b.label+'</div>'
       +(b.cotNombre?'<div style="font-size:9px;color:#a8a8a8;font-family:Arial;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+b.cotNombre+'</div>':'')
-      +'<div style="font-weight:800;color:#e65a27;font-size:15px;font-family:Arial">$'+fmt(b.metrics.grandTotal-_canceladoBloque[bi+1])+'</div></div>';}).join('')
+      +'<div style="font-weight:800;color:#e65a27;font-size:15px;font-family:Arial">$'+fmt(b.metrics.grandTotal-_canceladoBloque[bi+1]-_regaladoBloque[bi+1])+'</div>'
+      +(_regaladoBloque[bi+1]>0?'<div style="font-size:9px;color:#3B6D11;font-family:Arial">🎁 −$'+fmt(_regaladoBloque[bi+1])+' reembolsado</div>':'')
+      +'</div>';}).join('')
     +'<div style="background:#f0f8ec;border-radius:8px;padding:10px 16px;min-width:120px">'
     +'<div style="font-size:9px;color:#67727a;text-transform:uppercase;letter-spacing:.5px;font-family:Arial">Cobrado</div>'
     +'<div style="font-weight:800;color:#3B6D11;font-size:15px;font-family:Arial">$'+fmt(totalCobrado)+'</div>'
@@ -2979,17 +2991,20 @@ function renderCostos(){
       var pagTotal=pagos.reduce(function(s,pg){return s+(parseFloat(pg.monto)||0);},0);
       var margen=cobTotal-pagTotal;
       var canc=!!espData.cancelado;
+      var _reDef=(block.cot&&block.cot.especialidades)?block.cot.especialidades.find(function(e){return e.nombre===esp.nombre;}):null;
+      var regalado=!canc&&secName!=='INDIRECTOS'&&!!(_reDef&&(parseFloat(_reDef.reembolsoPct)||0)>=100);
+      var dispWithInd=regalado?0:esp.withInd;
       var nameHtml=canc?'<span style="text-decoration:line-through;color:#a8a8a8">'+esp.nombre+'</span> <span style="font-size:8px;font-weight:700;background:#fdecea;color:#e65a27;border-radius:4px;padding:1px 6px">CANCELADO</span>':esp.nombre;
       var togBtn='<div style="margin-top:3px"><button onclick="toggleAlcanceCancelado('+selProj.id+','+myIdx+')" style="background:none;border:none;cursor:pointer;color:'+(canc?'#3B6D11':'#c0392b')+';font-size:9px;padding:0;font-family:Arial;text-decoration:underline">'+(canc?'↺ reactivar':'⊘ cancelar alcance')+'</button></div>';
       html+='<tr style="border-bottom:.5px solid #eef2f6'+(canc?';background:#fafafa':'')+'">'
         +'<td style="padding:7px 10px;font-size:11px;font-weight:600;color:#1a2a3a;font-family:Arial;vertical-align:top">'+nameHtml+togBtn+'</td>'
         +'<td style="padding:7px 10px;font-size:10px;color:#67727a;font-family:Arial;vertical-align:top'+((!canc&&secName!=='INDIRECTOS'&&!(espData.asesor&&String(espData.asesor).trim()))?';background:#fff4f2':'')+'">'+(espData.asesor?String(espData.asesor).replace(/</g,'&lt;'):((canc||secName==='INDIRECTOS')?'<span style="color:#a8a8a8">—</span>':'<span style="color:#c0392b;font-weight:700">🚩 Falta asesor</span>'))+(espData.contacto?'<br><span style="font-size:9px">'+String(espData.contacto).replace(/</g,'&lt;')+'</span>':'')+' <button onclick="openAsesorEdit('+selProj.id+','+myIdx+')" style="background:none;border:none;cursor:pointer;color:#6990ab;font-size:9px;padding:0;font-family:Arial;text-decoration:underline">'+(espData.asesor?'editar':'asignar')+'</button></td>'
-        +'<td style="padding:7px 10px;text-align:right;font-size:11px;color:'+(canc?'#cbd5e1':'#67727a')+';font-family:Arial;vertical-align:top;white-space:nowrap'+(canc?';text-decoration:line-through':'')+'">$'+fmt(esp.mxn||0)+'</td>'
-        +'<td style="padding:7px 10px;text-align:right;font-size:11px;color:'+(canc?'#cbd5e1':'#3a6080')+';font-family:Arial;vertical-align:top">'+((esp.ind||0)>0?esp.ind+'%':'—')+'</td>'
-        +'<td style="padding:7px 10px;text-align:right;font-size:11px;font-weight:700;color:'+(canc?'#cbd5e1':'#254467')+';font-family:Arial;vertical-align:top;white-space:nowrap'+(canc?';text-decoration:line-through':'')+'">$'+fmt(esp.withInd)+'</td>'
+        +'<td style="padding:7px 10px;text-align:right;font-size:11px;color:'+(canc?'#cbd5e1':(regalado?'#3B6D11':'#67727a'))+';font-family:Arial;vertical-align:top;white-space:nowrap'+(canc?';text-decoration:line-through':'')+'">'+(regalado?'<span style="font-weight:700">$0</span><div style="font-size:8px;color:#8a98a8;font-weight:400;margin-top:2px;white-space:normal">🎁 reembolsado · sería <span style="text-decoration:line-through">$'+fmt(esp.mxn||0)+'</span> si no se adjudica</div>':'$'+fmt(esp.mxn||0))+'</td>'
+        +'<td style="padding:7px 10px;text-align:right;font-size:11px;color:'+(canc?'#cbd5e1':'#3a6080')+';font-family:Arial;vertical-align:top">'+(regalado?'—':((esp.ind||0)>0?esp.ind+'%':'—'))+'</td>'
+        +'<td style="padding:7px 10px;text-align:right;font-size:11px;font-weight:700;color:'+(canc?'#cbd5e1':(regalado?'#3B6D11':'#254467'))+';font-family:Arial;vertical-align:top;white-space:nowrap'+(canc?';text-decoration:line-through':'')+'">$'+fmt(dispWithInd)+'</td>'
         +'<td onclick="openCobPagModal('+selProj.id+','+myIdx+',\'cobro\')" title="Clic para ver / registrar cobros" style="padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top;cursor:pointer">'
           +'<div style="font-size:11px;font-weight:700;color:'+(cobTotal>0?'#3B6D11':'#cbd5e1')+';font-family:Arial">$'+fmt(cobTotal)+'</div>'
-          +(canc?(cobros.length?'<div style="font-size:8px;color:#a8a8a8;font-family:Arial">'+cobros.length+' reg.</div>':''):(cobTotal>0?'<div style="font-size:8px;color:'+(cobTotal>=esp.withInd?'#639922':'#e6a817')+';font-family:Arial">'+(cobTotal>=esp.withInd?'✓ completo':'falta $'+fmt(esp.withInd-cobTotal))+(cobros.length?' · '+cobros.length+' reg.':'')+'</div>':'<div style="font-size:8px;color:#185FA5;font-family:Arial">+ registrar</div>'))
+          +(canc?(cobros.length?'<div style="font-size:8px;color:#a8a8a8;font-family:Arial">'+cobros.length+' reg.</div>':''):(cobTotal>0?'<div style="font-size:8px;color:'+(cobTotal>=dispWithInd?'#639922':'#e6a817')+';font-family:Arial">'+(cobTotal>=dispWithInd?'✓ completo':'falta $'+fmt(dispWithInd-cobTotal))+(cobros.length?' · '+cobros.length+' reg.':'')+'</div>':'<div style="font-size:8px;color:#185FA5;font-family:Arial">+ registrar</div>'))
         +'</td>'
         +'<td onclick="openCobPagModal('+selProj.id+','+myIdx+',\'pago\')" title="Clic para ver / registrar pagos" style="padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top;cursor:pointer">'
           +'<div style="font-size:11px;font-weight:700;color:'+(pagTotal>0?'#e65a27':'#cbd5e1')+';font-family:Arial">$'+fmt(pagTotal)+'</div>'
