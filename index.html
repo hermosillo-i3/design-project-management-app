@@ -2396,7 +2396,6 @@ function renderProyectos(){
         <td class="no-print" style="white-space:nowrap">
           <button class="btn btn-sm" onclick="openProyecto(${p.id},false)" style="margin-right:2px">Editar</button>
           <button class="btn btn-sm" onclick="abrirSeguimientoProyecto(${p.id})" style="margin-right:2px;background:#EEF2FF;color:#254467;border-color:#C7D2FE">+Seg</button>
-          <button class="btn btn-sm" onclick="exportArranquePrecon(${p.id})" title="Descargar el Formato de Arranque Precon en Excel, pre-llenado" style="margin-right:2px;background:#f0f8ec;color:#3B6D11;border-color:#9fc77f">📋 Arranque</button>
           <button class="btn btn-sm" onclick="emailArranque(${p.id})" title="Abrir un correo ya redactado con los datos de arranque (para el coordinador)" style="margin-right:2px;background:#eef3ff;color:#254a8b;border-color:#b9c9ee">📧 Correo</button>
           ${esPrecon?`<button class="btn btn-sm" onclick="openFirmarContrato(${p.id})" style="margin-right:2px;background:#eaf3de;color:#3B6D11;border-color:#6EE7B7">✍ Firmar</button>`:''}
           <button class="btn btn-sm btn-danger" onclick="archivar(${p.id})">Arch.</button>
