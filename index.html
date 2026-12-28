@@ -345,8 +345,8 @@ body.qas-env{padding-top:32px}
         <table id="tbl-concurso">
           <thead><tr>
             <th>#</th><th>Hist.#</th><th>Proyecto</th><th>Descripción</th><th>Etapa</th><th>Tipo</th><th>Cliente</th><th>Jefe</th><th>Coord.</th>
-            <th>Equipo</th><th>Consultor</th><th style="color:#6D28D9">Estructurista</th><th>Últ. entrega</th><th style="color:#3B6D11">Últ. cotización</th>
-            <th>Prioridad</th><th>Semáforo</th><th>% Avz</th><th>Estatus</th><th>Estatus Proy.</th><th>Últ. act.</th><th style="color:#854f0b">🔧 Taller/Consultor</th><th class="no-print"></th>
+            <th>Equipo</th><th style="color:#6D28D9">Estructurista</th><th>Últ. entrega</th><th style="color:#3B6D11">Últ. cotización</th>
+            <th>Prioridad</th><th>Semáforo</th><th>Estatus Proy.</th><th>Últ. act.</th><th style="color:#854f0b">🔧 Taller/Consultor</th><th class="no-print"></th>
           </tr></thead>
           <tbody id="tbody-proj"></tbody>
         </table>
@@ -1688,6 +1688,10 @@ function entUlt(p){var a=entVers(p);return a.length?a[a.length-1]:'';}
 function _renumberPevExtra(){var list=document.getElementById('pev-extra-list');if(!list)return;[].slice.call(list.querySelectorAll('.pev-extra-row')).forEach(function(r,i){var lbl=r.querySelector('span');if(lbl)lbl.textContent='V'+(i+5);});}
 function addPevExtra(fecha){var list=document.getElementById('pev-extra-list');if(!list)return;var n=list.querySelectorAll('.pev-extra-row').length;var div=document.createElement('div');div.className='pev-extra-row';div.style.cssText='display:flex;gap:6px;align-items:center;margin-bottom:5px';div.innerHTML='<span style="font-size:10px;color:#67727a;min-width:26px">V'+(n+5)+'</span><input type="date" class="pev-extra" style="flex:1"><button type="button" class="btn btn-xs btn-danger" onclick="removePevExtra(this)">✕</button>';list.appendChild(div);if(fecha)div.querySelector('.pev-extra').value=fecha;}
 function removePevExtra(btn){var r=btn.closest('.pev-extra-row');if(r)r.remove();_renumberPevExtra();}
+// Entregas unificadas (listado dinámico "añade solo las que necesites")
+function _pevRow(f,n){return '<div class="pev-row" style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><span class="pev-lbl" style="font-size:10px;color:#67727a;min-width:72px">Entrega '+(n||1)+'</span><input type="date" class="pev-item" value="'+(f||'')+'" style="flex:1;font-size:11px;padding:5px 8px;border-radius:6px;border:.5px solid #bfd1e5;font-family:Arial"><button type="button" class="btn btn-xs btn-danger" onclick="this.closest(\'.pev-row\').remove();_pevRenum()">✕</button></div>';}
+function _pevRenum(){var list=document.getElementById('pev-list');if(!list)return;[].slice.call(list.querySelectorAll('.pev-row')).forEach(function(r,i){var lbl=r.querySelector('.pev-lbl');if(lbl)lbl.textContent='Entrega '+(i+1);});}
+function addPevItem(fecha){var list=document.getElementById('pev-list');if(!list)return;var n=list.querySelectorAll('.pev-row').length;list.insertAdjacentHTML('beforeend',_pevRow(fecha||'',n+1));}
 
 
 
@@ -2218,7 +2222,7 @@ function imprimirReporteDepto(){
   setTimeout(function(){try{win.print();}catch(e){}},400);
 }
 // ── Selector de columnas (Concurso / Ejecutivo) ──
-var COLDEFS_CONCURSO=[{k:'num',l:'#',i:1},{k:'hist',l:'Hist.#',i:2},{k:'desc',l:'Descripción',i:4},{k:'etapa',l:'Etapa',i:5},{k:'tipo',l:'Tipo',i:6},{k:'cliente',l:'Cliente',i:7},{k:'jefe',l:'Jefe',i:8},{k:'coord',l:'Coord.',i:9},{k:'equipo',l:'Equipo',i:10},{k:'consultor',l:'Consultor',i:11},{k:'estructurista',l:'Estructurista',i:12},{k:'entrega',l:'Últ. entrega',i:13},{k:'cotizacion',l:'Últ. cotización',i:14},{k:'prioridad',l:'Prioridad',i:15},{k:'semaforo',l:'Semáforo',i:16},{k:'avz',l:'% Avz',i:17},{k:'estatus',l:'Estatus',i:18},{k:'estatusproy',l:'Estatus Proy.',i:19},{k:'ultact',l:'Últ. act.',i:20},{k:'taller',l:'🔧 Taller/Consultor',i:21}];
+var COLDEFS_CONCURSO=[{k:'num',l:'#',i:1},{k:'hist',l:'Hist.#',i:2},{k:'desc',l:'Descripción',i:4},{k:'etapa',l:'Etapa',i:5},{k:'tipo',l:'Tipo',i:6},{k:'cliente',l:'Cliente',i:7},{k:'jefe',l:'Jefe',i:8},{k:'coord',l:'Coord.',i:9},{k:'equipo',l:'Equipo',i:10},{k:'estructurista',l:'Estructurista',i:11},{k:'entrega',l:'Últ. entrega',i:12},{k:'cotizacion',l:'Últ. cotización',i:13},{k:'prioridad',l:'Prioridad',i:14},{k:'semaforo',l:'Semáforo',i:15},{k:'estatusproy',l:'Estatus Proy.',i:16},{k:'ultact',l:'Últ. act.',i:17},{k:'taller',l:'🔧 Taller/Consultor',i:18}];
 var COLDEFS_EJEC=[{k:'num',l:'#',i:1},{k:'hist',l:'Hist.#',i:2},{k:'desc',l:'Descripción',i:4},{k:'etapa',l:'Etapa',i:5},{k:'cliente',l:'Cliente',i:6},{k:'coord',l:'Coord.',i:7},{k:'ppto',l:'Ppto. Control',i:8},{k:'cobrado',l:'Cobrado',i:9},{k:'firma',l:'Firma contrato',i:10},{k:'entrega',l:'Últ. entrega',i:11},{k:'extras',l:'Extras',i:12},{k:'semaforo',l:'Semáforo',i:13},{k:'avz',l:'% Avz',i:14},{k:'estatus',l:'Estatus',i:15},{k:'taller',l:'🔧 Taller/Consultor',i:16}];
 function _projHidden(tab){var h=ld('gh_projcols_'+tab,null);if(h===null)return ['taller'];return h;} // Taller oculta por defecto
 function applyProjColStyle(){
@@ -2379,7 +2383,6 @@ function renderProyectos(){
         <td style="font-size:10px;color:#475569">${p.jefe||'—'}</td>
         <td><span class="badge b-blue">${p.coord||'—'}</span></td>
         <td style="max-width:120px">${pills(p.equipo)}</td>
-        <td>${consulBadges(p.consultores)}</td>
         <td style="font-size:10px;max-width:110px;color:#6D28D9">${p.estructurista?`<span style="font-weight:600">${p.estructurista}</span>`:'<span style="color:#cbd5e1">—</span>'}</td>
         <td style="font-size:10px;white-space:nowrap">${(function(){var e=entUlt(p)||'';return e?fmtD(e):'—';})()}</td>
         <td style="font-size:10px;white-space:nowrap">${(function(){var uc=ultimaCotizacion(p.id);return uc?('<span style="font-weight:700;color:#3B6D11">$'+Math.round(uc.total).toLocaleString('es-MX')+'</span>'+(uc.tipo?'<div style="font-size:8px;color:#a8a8a8">'+uc.tipo+'</div>':'')):'<span style="color:#cbd5e1">—</span>';})()}</td>
@@ -2387,8 +2390,6 @@ function renderProyectos(){
           ${['Alta','Media','Baja'].map(v=>`<option value="${v}" ${p.prioridad===v?'selected':''}>${v}</option>`).join('')}
         </select></td>
         <td><span class="sem ${s.cls}">${s.label}</span></td>
-        <td><div style="display:flex;align-items:center;gap:2px"><div class="pbar"><div class="pfill" style="width:${p.avance}%"></div></div><span style="font-size:9px">${p.avance}%</span></div></td>
-        <td><span class="badge ${p.estatus==='Completado'?'b-comp':p.estatus==='Pausado'?'b-pause':p.estatus==='Retrasado'?'b-crit':p.estatus==='En riesgo'?'b-risk':'b-ok'}">${p.estatus}</span></td>
         <td><span class="badge ${epCls[p.estatusProy]||'b-gray'}" style="font-size:9px">${p.estatusProy||'—'}</span></td>
         <td><span class="momentum ${m.cls}" style="font-size:9px">${m.label}</span></td>
         <td style="max-width:170px;background:#fffdf7">${revTallerCell(p)}</td>
@@ -3367,40 +3368,22 @@ function openProyecto(id,isInterno){
       <div id="peq-tags" class="tag-list">${eqArr.map((e,i)=>`<span class="tag green">${e}<span class="xt" onclick="removeTag(this,'peq-data')">×</span></span>`).join('')}</div>
       <input type="hidden" id="peq-data" value='${JSON.stringify(eqArr)}'>
     </div>
-    <div class="fg"><label>Consultores asignados</label>
-      <select onchange="addConsulTag(this)" style="font-size:11px;padding:5px 8px;border-radius:6px;border:.5px solid #bfd1e5;font-family:Arial"><option value="">+ Asignar consultor...</option>${consulOpts}</select>
-      <div id="pconsul-tags" class="tag-list">${cArr.map((c,i)=>`<span class="tag purple">${c.nombre}<span class="xt" onclick="removeConsulTag(${i})">×</span></span>`).join('')}</div>
-      <input type="hidden" id="pconsul-data" value='${JSON.stringify(cArr)}'>
-    </div>
     ${!isInt?`<div class="fg"><label>Estructurista principal <span style="font-size:9px;font-weight:400;color:#a8a8a8">— aparece en la tabla de Concurso</span></label>
       <input id="pestruct" list="pestruct-dl" value="${(p.estructurista||'').replace(/"/g,'&quot;')}" placeholder="Nombre del estructurista..." style="font-size:11px;padding:5px 8px;border-radius:6px;border:.5px solid #bfd1e5;font-family:Arial;width:100%">
       <datalist id="pestruct-dl">${aseOpts}</datalist>
     </div>`:''}
-    ${!isInt?`<div class="fg"><label>Asesores / contratistas del proyecto <span style="font-size:9px;font-weight:400;color:#a8a8a8">— alimenta la gráfica de Estadísticas</span></label>
-      <select onchange="addTag(this,'pase-tags','pase-data','person-pill')" style="font-size:11px;padding:5px 8px;border-radius:6px;border:.5px solid #bfd1e5;font-family:Arial"><option value="">+ Agregar asesor...</option>${aseOpts}</select>
-      <div id="pase-tags" class="tag-list">${aseArr.map((a)=>`<span class="tag" style="background:#efe9fb;color:#5B21B6">${a}<span class="xt" onclick="removeTag(this,'pase-data')">×</span></span>`).join('')}</div>
-      <input type="hidden" id="pase-data" value='${JSON.stringify(aseArr)}'>
-    </div>`:''}
     ${!isInt?`
     <div class="fg"><label>Tipo de proyecto</label><select id="ptipo">${TIPOS.map(t=>`<option ${(p.tipo||'')=== t?'selected':''}>${t}</option>`).join('')}</select></div>
-    <div class="frow"><div class="fg"><label>F. Arranque</label><input type="date" id="par" value="${p.arranque||(id?'':todayStr)}"></div><div class="fg"><label>F. Entrega V1</label><input type="date" id="pev1" value="${p.entregaV1||p.entrega||''}"></div></div>
-    <div class="fg"><label>F. Entrega V2</label><input type="date" id="pev2" value="${p.entregaV2||''}"></div>
-    <div class="frow"><div class="fg"><label>F. Entrega V3</label><input type="date" id="pev3" value="${p.entregaV3||''}"></div>
-    <div class="fg"><label>F. Entrega V4</label><input type="date" id="pev4" value="${p.entregaV4||''}"></div></div>
-    <div class="fg"><label>Entregas adicionales <span style="font-size:9px;font-weight:400;color:#a8a8a8">(V5, V6…)</span></label>
-      <div id="pev-extra-list">${((p.entregasExtra||[]).map((f,i)=>`<div class="pev-extra-row" style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><span style="font-size:10px;color:#67727a;min-width:26px">V${i+5}</span><input type="date" class="pev-extra" value="${f||''}" style="flex:1"><button type="button" class="btn btn-xs btn-danger" onclick="removePevExtra(this)">✕</button></div>`).join(''))}</div>
-      <button type="button" class="btn btn-xs" onclick="addPevExtra()" style="margin-top:2px">+ Añadir entrega</button>
+    <div class="frow"><div class="fg"><label>F. Arranque</label><input type="date" id="par" value="${p.arranque||(id?'':todayStr)}"></div><div class="fg"><label>F. Presentación</label><input type="date" id="ppre" value="${p.presentacion||''}"></div></div>
+    <div class="fg"><label>Fechas de entrega <span style="font-size:9px;font-weight:400;color:#a8a8a8">— añade solo las que necesites</span></label>
+      <div id="pev-list">${entVers(p).map(function(f,i){return _pevRow(f,i+1);}).join('')}</div>
+      <button type="button" class="btn btn-xs" onclick="addPevItem()" style="margin-top:2px">+ Añadir entrega</button>
     </div>
-    <div class="fg"><label>F. Presentación</label><input type="date" id="ppre" value="${p.presentacion||''}"></div>
-    <div class="frow"><div class="fg"><label>Estado de avance</label><select id="pest">${['En tiempo','En riesgo','Retrasado','Pausado','Completado'].map(e=>`<option ${p.estatus===e?'selected':''}>${e}</option>`).join('')}</select></div><div class="fg"><label>Prioridad</label><select id="ppri">${['Alta','Media','Baja'].map(e=>`<option ${p.prioridad===e?'selected':''}>${e}</option>`).join('')}</select></div></div>
+    <div class="fg"><label>Prioridad</label><select id="ppri">${['Alta','Media','Baja'].map(e=>`<option ${p.prioridad===e?'selected':''}>${e}</option>`).join('')}</select></div>
     <div class="fg"><label>Estatus del proyecto</label><select id="pep">
       ${['','Ongoing','StandBy','Perdido','Ganado','Cancelado'].map(e=>`<option ${(p.estatusProy||'')=== e?'selected':''}>${e||'— Sin definir —'}</option>`).join('')}
-    </select></div>
-    <div class="frow"><div class="fg"><label>Causa de riesgo</label><select id="pcau"><option value="">Ninguna</option>${['Cliente no aprueba','Cliente no entrega info','Cambio de alcance','Recurso interno','Consultor sin respuesta','Externo/tercero'].map(e=>`<option ${p.causa===e?'selected':''}>${e}</option>`).join('')}</select></div>
-    <div class="fg"><label>Razón</label><input id="prazon" value="${p.razon||''}" placeholder="Detalle adicional..."></div></div>
-    <div class="fg"><label>Depende de</label><input id="pbl" value="${p.bloqueadoPor||''}"></div>`:`
+    </select></div>`:`
     <div class="frow"><div class="fg"><label>Estatus</label><select id="pest"><option>En proceso</option><option>Pausado</option><option>Completado</option></select></div><div class="fg"><label>Próximo avance</label><input type="date" id="ppav" value="${p.proximoAvance||''}"></div></div>`}
-    <div class="fg"><label style="display:flex;align-items:center;gap:6px">% Avance: <input type="number" min="0" max="100" id="avznum" value="${p.avance}" oninput="var v=Math.max(0,Math.min(100,parseInt(this.value)||0));document.getElementById('pavz').value=v" style="width:56px;font-family:Arial;font-size:12px;padding:4px 6px;border:.5px solid #bfd1e5;border-radius:6px;text-align:right">%</label><input type="range" min="0" max="100" step="1" id="pavz" value="${p.avance}" oninput="document.getElementById('avznum').value=this.value"></div>
     <div style="border-top:.5px solid #bfd1e5;margin-top:.75rem;padding-top:.75rem">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <div style="font-size:10px;font-weight:700;color:#67727a;text-transform:uppercase;letter-spacing:.05em">Historial de entregas</div>
@@ -3557,7 +3540,10 @@ function removeConsulTag(i){
 
 function saveProyecto(id,isInt){
   const eq=JSON.parse(document.getElementById('peq-data').value||'[]');
-  const co=JSON.parse(document.getElementById('pconsul-data').value||'[]');
+  const _prev=id?(projects.find(x=>x.id===id)||{}):{};
+  const co=document.getElementById('pconsul-data')?JSON.parse(document.getElementById('pconsul-data').value||'[]'):(_prev.consultores||[]);
+  const _pev=document.getElementById('pev-list')?[].slice.call(document.querySelectorAll('#pev-list .pev-item')).map(function(i){return i.value;}).filter(function(v){return v&&v.trim();}):null;
+  const _pv=function(n){ if(_pev)return _pev[n]||''; return n===0?(_prev.entregaV1||_prev.entrega||''):n===1?(_prev.entregaV2||''):n===2?(_prev.entregaV3||''):n===3?(_prev.entregaV4||''):''; };
   const dat={
     id:id||Date.now(),
     interno:isInt,
@@ -3573,20 +3559,20 @@ function saveProyecto(id,isInt){
     estructurista:document.getElementById('pestruct')?document.getElementById('pestruct').value.trim():(id?(projects.find(x=>x.id===id).estructurista||''):''),
     asesoresProyecto:document.getElementById('pase-data')?JSON.parse(document.getElementById('pase-data').value||'[]'):(id?(projects.find(x=>x.id===id).asesoresProyecto||[]):[]),
     arranque:document.getElementById('par')?document.getElementById('par').value:'',
-    entregaV1:document.getElementById('pev1')?document.getElementById('pev1').value:'',
-    entregaV2:document.getElementById('pev2')?document.getElementById('pev2').value:'',
-    entregaV3:document.getElementById('pev3')?document.getElementById('pev3').value:'',
-    entregaV4:document.getElementById('pev4')?document.getElementById('pev4').value:'',
-    entregasExtra:document.getElementById('pev-extra-list')?[].slice.call(document.querySelectorAll('#pev-extra-list .pev-extra')).map(function(i){return i.value;}).filter(function(v){return v&&v.trim();}):(id?((projects.find(x=>x.id===id)||{}).entregasExtra||[]):[]),
-    entrega:document.getElementById('pev1')?document.getElementById('pev1').value:'',
+    entregaV1:_pv(0),
+    entregaV2:_pv(1),
+    entregaV3:_pv(2),
+    entregaV4:_pv(3),
+    entregasExtra:_pev?_pev.slice(4):(_prev.entregasExtra||[]),
+    entrega:_pv(0),
     presentacion:document.getElementById('ppre')?document.getElementById('ppre').value:'',
-    estatus:document.getElementById('pest').value,
-    avance:parseInt(document.getElementById('pavz').value),
-    prioridad:document.getElementById('ppri')?document.getElementById('ppri').value:'Media',
-    causa:document.getElementById('pcau')?document.getElementById('pcau').value:'',
+    estatus:document.getElementById('pest')?document.getElementById('pest').value:(_prev.estatus||'En tiempo'),
+    avance:document.getElementById('pavz')?parseInt(document.getElementById('pavz').value):(_prev.avance||0),
+    prioridad:document.getElementById('ppri')?document.getElementById('ppri').value:(_prev.prioridad||'Media'),
+    causa:document.getElementById('pcau')?document.getElementById('pcau').value:(_prev.causa||''),
     sinCliente:0,
-    razon:document.getElementById('prazon')?document.getElementById('prazon').value:'',
-    bloqueadoPor:document.getElementById('pbl')?document.getElementById('pbl').value:'',
+    razon:document.getElementById('prazon')?document.getElementById('prazon').value:(_prev.razon||''),
+    bloqueadoPor:document.getElementById('pbl')?document.getElementById('pbl').value:(_prev.bloqueadoPor||''),
     areaProyecto:document.getElementById('parea')?document.getElementById('parea').value:'',
     areaM2:document.getElementById('parea_m2')?document.getElementById('parea_m2').value.trim():(id?(projects.find(x=>x.id===id).areaM2||''):''),
     areaTerreno:document.getElementById('parea_terreno')?document.getElementById('parea_terreno').value.trim():(id?(projects.find(x=>x.id===id).areaTerreno||''):''),
