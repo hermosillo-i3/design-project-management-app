@@ -3249,6 +3249,7 @@ function openAsesorEdit(projId,espIdx){
   var esOtro=!!(savedAsesor&&matchIdx<0);
   var initContacto=espData.contacto||((selIdx>=0&&asesores[selIdx])?(asesores[selIdx].contacto||''):'');
   var esc=function(s){return (s||'').replace(/"/g,'&quot;');};
+  var regalado=!!(espDef&&(parseFloat(espDef.reembolsoPct)||0)>=100);
   var opts='<option value="">— Sin asignar —</option>';
   opts+=asesores.map(function(a,i){
     var lbl=a.empresa+(a.elegido?' ★ pre-asignado':'')+(a.costoMXN?' · cotizó $'+Number(a.costoMXN).toLocaleString('es-MX'):'');
@@ -3265,6 +3266,7 @@ function openAsesorEdit(projId,espIdx){
     +'<input type="text" id="ae-nuevo" value="'+(esOtro?esc(savedAsesor):'')+'" placeholder="Empresa o nombre del asesor"></div>'
     +'<div class="fg"><label>Contacto (teléfono / correo)</label>'
     +'<input type="text" id="ae-contacto" value="'+esc(initContacto)+'" placeholder="Ej: +52 55 1234 5678 / nombre@correo.com"></div>'
+    +(espDef?'<label style="display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:11px;color:#3B6D11;background:#f0f8ec;border:.5px solid #cfe3c4;border-radius:7px;padding:8px 11px;cursor:pointer"><input type="checkbox" id="ae-regalado" '+(regalado?'checked':'')+' style="width:15px;height:15px;cursor:pointer;flex-shrink:0"> <span>🎁 <strong>El asesor regala / reembolsa el diseño si le adjudicamos</strong> — pone el reembolso al 100% (Neto si adjudicamos = $0 para esta especialidad). No borra el costo cotizado.</span></label>':'')
     +'<div class="btn-row">'
     +'<button class="btn" onclick="closeModal()">Cancelar</button>'
     +'<button class="btn btn-primary" onclick="saveAsesorEdit('+projId+','+espIdx+')">Guardar</button></div>';
@@ -3296,6 +3298,19 @@ function saveAsesorEdit(projId,espIdx){
   p.costosEjec[espKey].contacto=document.getElementById('ae-contacto').value.trim();
   p.ultimaActualizacion=todayStr;
   sv(K.proj,projects);
+  // 🎁 Sincronizar "regala/reembolsa el diseño" de vuelta a la cotización
+  var _reg=document.getElementById('ae-regalado');
+  if(_reg){
+    var _cid=(window.__costosEspCot&&window.__costosEspCot[espIdx]!=null)?window.__costosEspCot[espIdx]:p.presupuestoControlCotId;
+    var _cots=getCots();
+    var _ctrl=_cots.find(function(c){return String(c.id)===String(_cid);});
+    var _espDef=_ctrl?(_ctrl.especialidades||[]).find(function(e){return e.nombre===costoBareEsp(espKey);}):null;
+    if(_espDef){
+      if(_reg.checked){_espDef.reembolsoPct=100;}
+      else if((parseFloat(_espDef.reembolsoPct)||0)>=100){_espDef.reembolsoPct='';}
+      saveCots(_cots);
+    }
+  }
   closeModal();
   renderCostos();
 }
