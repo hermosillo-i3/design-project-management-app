@@ -3658,10 +3658,15 @@ function saveProyecto(id,isInt){
   sv(K.proj,projects);
   // Ligar el m² (construcción y terreno) del proyecto a sus cotizaciones (se edita solo en el proyecto)
   (function(){
-    var _cots=getCots();var _ch=false;
+    var _cots=getCots();var _ch=false;var _desg=dat.areasDesglose||[];
     _cots.forEach(function(c){
       if(String(c.projId)!==String(dat.id))return;
-      if(dat.areaM2!==''&&dat.areaM2!=null&&String(c.areaM2||'')!==String(dat.areaM2)){c.areaM2=dat.areaM2;_ch=true;}
+      var _target=dat.areaM2;
+      if(_desg.length&&c.areasIncluidas){
+        var _s=_desg.reduce(function(s,a){var nm=a.nombre||'';return s+((c.areasIncluidas.indexOf(nm)>=0)?(parseFloat(a.m2)||0):0);},0);
+        _target=String(Math.round(_s));
+      }
+      if(_target!==''&&_target!=null&&String(c.areaM2||'')!==String(_target)){c.areaM2=_target;_ch=true;}
       if(dat.areaTerreno!==''&&dat.areaTerreno!=null&&String(c.areaTerreno||'')!==String(dat.areaTerreno)){c.areaTerreno=dat.areaTerreno;_ch=true;}
     });
     if(_ch)sv(K.cot,_cots);
@@ -9307,12 +9312,19 @@ function buildCotModal(cot,preselProjId,allProjs,isVersion){
     espSection+='</div>';
   });
 
-  var _projM2Map={};var _projTerrMap={};allProjs.forEach(function(pp){_projM2Map[pp.id]=pp.areaM2||'';_projTerrMap[pp.id]=pp.areaTerreno||'';});
-  window.__projM2Map=_projM2Map;window.__projTerrMap=_projTerrMap;
+  var _projM2Map={};var _projTerrMap={};var _projAreasMap={};allProjs.forEach(function(pp){_projM2Map[pp.id]=pp.areaM2||'';_projTerrMap[pp.id]=pp.areaTerreno||'';_projAreasMap[pp.id]=pp.areasDesglose||[];});
+  window.__projM2Map=_projM2Map;window.__projTerrMap=_projTerrMap;window.__projAreasMap=_projAreasMap;
   var _selProjId=preselProjId||(cot?cot.projId:'');
   var _projM2=_projM2Map[_selProjId];
   var _m2Locked=!!(_projM2!==undefined&&_projM2!==''&&_projM2!=null);
   var _m2Val=_m2Locked?_projM2:(cot?cot.areaM2:'');
+  // Desglose de áreas: el m² de esta cotización = suma de las áreas marcadas
+  var _projAreas=_projAreasMap[_selProjId]||[];
+  var _selAreaNames=(cot&&cot.areasIncluidas)?cot.areasIncluidas:null;
+  if(_projAreas.length){
+    var _asum=_projAreas.reduce(function(s,a){var nm=a.nombre||'';var inc=!_selAreaNames||_selAreaNames.indexOf(nm)>=0;return s+(inc?(parseFloat(a.m2)||0):0);},0);
+    _m2Val=Math.round(_asum);_m2Locked=true;
+  }
   var _projTerr=_projTerrMap[_selProjId];
   var _terrLocked=!!(_projTerr!==undefined&&_projTerr!==''&&_projTerr!=null);
   var _terrVal=_terrLocked?_projTerr:(cot?cot.areaTerreno:'');
@@ -9336,6 +9348,7 @@ function buildCotModal(cot,preselProjId,allProjs,isVersion){
     +'<div class="fg"><label>Indirecto base Est. Prel. %</label><input id="cot-ind-est" type="number" value="'+(cot?cot.indEst:'')+'" placeholder="ej: 15" style="width:100%;font-family:Arial;font-size:12px;padding:6px 8px;border:.5px solid #bfd1e5;border-radius:6px"></div>'
     +'<div class="fg"><label>Indirecto base Diseño %</label><input id="cot-ind-dis" type="number" value="'+(cot?cot.indDis:'')+'" placeholder="ej: 15" style="width:100%;font-family:Arial;font-size:12px;padding:6px 8px;border:.5px solid #bfd1e5;border-radius:6px"></div>'
     +'</div>'
+    +'<div id="cot-areas-box">'+_cotAreasHtml(_selProjId,_selAreaNames)+'</div>'
     +'<div class="fg" style="margin-bottom:12px"><label>Notas generales</label><textarea id="cot-notas" rows="2" style="width:100%;font-family:Arial;font-size:12px;padding:6px 8px;border:.5px solid #bfd1e5;border-radius:6px;resize:vertical">'+(cot?cot.notas:'')+'</textarea></div>'
     +'<div style="font-size:11px;font-weight:700;color:#254467;margin-bottom:4px;padding-bottom:5px;border-bottom:.5px solid #bfd1e5">Especialidades <span style="font-size:10px;font-weight:400;color:#a8a8a8">— indirecto individual sobreescribe el base</span></div>'
     +'<input id="esp-cot-search" type="text" placeholder="🔍 Buscar partida..." oninput="filterEspCot(this.value)" style="width:100%;box-sizing:border-box;font-size:12px;padding:7px 10px;border:.5px solid #bfd1e5;border-radius:6px;font-family:Arial;margin-bottom:10px">'
@@ -9360,6 +9373,32 @@ function cotProjChange(){
     if(t!==undefined&&t!==''&&t!=null){ter.value=t;ter.readOnly=true;ter.style.background='#f0f5fa';if(tnote)tnote.style.display='block';}
     else{ter.readOnly=false;ter.style.background='';if(tnote)tnote.style.display='none';}
   }
+  cotAreasRender(sel.value);
+}
+// Casillas de áreas del desglose incluidas en el m² de la cotización
+function _cotAreasHtml(projId,selNames){
+  var areas=(window.__projAreasMap||{})[projId]||[];
+  if(!areas.length) return '';
+  return '<div class="fg" style="margin-bottom:12px"><label>Áreas incluidas en el m² de esta cotización <span style="font-size:9px;font-weight:400;color:#a8a8a8">— marca las que cuentan para el costo (p. ej. solo nave, o nave + oficinas)</span></label>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">'
+    +areas.map(function(a,i){
+        var nm=a.nombre||('Área '+(i+1));
+        var inc=!selNames||selNames.indexOf(nm)>=0;
+        return '<label style="display:flex;align-items:center;gap:6px;font-size:11px;background:#f6fbf2;border:.5px solid #cfe3c4;border-radius:6px;padding:4px 10px;cursor:pointer"><input type="checkbox" class="cot-area-chk" data-nom="'+String(nm).replace(/"/g,'&quot;')+'" data-m2="'+(parseFloat(a.m2)||0)+'" '+(inc?'checked':'')+' onchange="cotAreasRecalc()" style="width:13px;height:13px"> <span>'+String(nm).replace(/</g,'&lt;')+' <span style="color:#67727a">('+(parseFloat(a.m2)||0).toLocaleString('es-MX')+' m²)</span></span></label>';
+      }).join('')
+    +'</div></div>';
+}
+function cotAreasRecalc(){
+  var chks=document.querySelectorAll('.cot-area-chk');
+  var area=document.getElementById('cot-area');if(!area||!chks.length)return;
+  var s=0;[].slice.call(chks).forEach(function(c){if(c.checked)s+=parseFloat(c.getAttribute('data-m2'))||0;});
+  area.value=s?Math.round(s):'';area.readOnly=true;area.style.background='#f0f5fa';
+  var note=document.getElementById('cot-area-note');if(note){note.style.display='block';note.textContent='Suma de las áreas marcadas arriba.';}
+}
+function cotAreasRender(projId){
+  var box=document.getElementById('cot-areas-box');if(!box)return;
+  box.innerHTML=_cotAreasHtml(projId,null);
+  if(box.innerHTML)cotAreasRecalc();
 }
 function addProjOnlyEsp(grp){
   var key='new-proj-esp-'+grp.replace(/[^a-z0-9]/gi,'_');
@@ -9424,6 +9463,7 @@ function saveCotizacion(existingId,preselProjId){
   var prevCot=cots.find(function(c){return c.id===finalId;})||{};
   var newCot={id:finalId,projId:parseInt(projId),nombre:nombre,fecha:fecha,
     areaM2:document.getElementById('cot-area').value,
+    areasIncluidas:(function(){var chks=document.querySelectorAll('.cot-area-chk');if(!chks.length)return (prevCot.areasIncluidas||null);var arr=[];[].slice.call(chks).forEach(function(c){if(c.checked)arr.push(c.getAttribute('data-nom'));});return arr;})(),
     areaTerreno:document.getElementById('cot-terreno')?document.getElementById('cot-terreno').value:'',
     tipoCotizacion:document.getElementById('cot-tipo-cot')?document.getElementById('cot-tipo-cot').value:'',
     tipoCambio:document.getElementById('cot-tc').value,
